@@ -1,64 +1,60 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { isArticlePath, languagePath, pathLanguage } from '../utils/languagePath';
+import { useHydrated } from '../utils/useHydrated';
 
-interface LanguageContextProps {
-  language: string;
+export type Language = 'zh' | 'en';
+
+const LanguageContext = createContext<{
+  language: Language;
+  alternatePath?: string;
   toggleLanguage: () => void;
+} | null>(null);
+
+function browserLanguage(): Language {
+  try {
+    const saved = localStorage.getItem('preferredLanguage');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch {
+    // Private browsing may block storage. The switch still works in this tab.
+  }
+  return navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
-const LanguageContext = createContext<LanguageContextProps | undefined>(undefined);
+function subscribe(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+}
 
-// 获取初始语言
-const getInitialLanguage = (): string => {
-  // 1. 首先检查本地存储
-  const savedLanguage = localStorage.getItem('preferredLanguage');
-  if (savedLanguage && ['en', 'zh'].includes(savedLanguage)) {
-    return savedLanguage;
-  }
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const { pathname, search, hash, state } = useLocation();
+  const hydrated = useHydrated();
+  const reader = isArticlePath(pathname);
+  const preferred = useSyncExternalStore<Language>(subscribe, () =>
+    state?.readerLanguage === 'en' || state?.readerLanguage === 'zh' ? state.readerLanguage : browserLanguage(), () => 'zh');
+  const [choice, setChoice] = useState<Language>();
+  const language = reader ? choice ?? preferred : pathLanguage(pathname);
+  const next = language === 'zh' ? 'en' : 'zh';
+  const alternatePath = reader ? undefined : languagePath(pathname, next) + (hydrated ? search + hash : '');
 
-  // 2. 检查浏览器语言
-  const browserLanguage = navigator.language.toLowerCase();
-  if (browserLanguage.startsWith('zh')) {
-    return 'zh';
-  }
-
-  // 3. 默认返回英文
-  return 'en';
-};
-
-export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguage] = useState(getInitialLanguage);
-
-  // 当语言改变时，保存到本地存储
   useEffect(() => {
-    localStorage.setItem('preferredLanguage', language);
-    // 更新 HTML lang 属性
-    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-    // 更新 meta 描述
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', 
-        language === 'en' 
-          ? "Max Liu's portfolio - AI Developer, Community Builder, and Tech Enthusiast. Founder of AdventureX and HackathonWeekly."
-          : "Max Liu的个人网站 - AI开发者、社区建设者和技术爱好者。AdventureX创始人，HackathonWeekly联合创始人。"
-      );
+    document.documentElement.lang = reader || language === 'zh' ? 'zh-CN' : 'en';
+  }, [language, reader]);
+
+  function toggleLanguage() {
+    setChoice(reader ? next : undefined);
+    try {
+      localStorage.setItem('preferredLanguage', next);
+    } catch {
+      // Use the current session only.
     }
-  }, [language]);
-
-  const toggleLanguage = () => {
-    setLanguage((prevLanguage) => (prevLanguage === 'en' ? 'zh' : 'en'));
-  };
-
-  return (
-    <LanguageContext.Provider value={{ language, toggleLanguage }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-};
-
-export const useLanguage = () => {
-  const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
   }
-  return context;
-};
+
+  return <LanguageContext.Provider value={{ language, alternatePath, toggleLanguage }}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage() {
+  const value = useContext(LanguageContext);
+  if (!value) throw new Error('useLanguage must be used within a LanguageProvider');
+  return value;
+}

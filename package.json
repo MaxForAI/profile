@@ -1,37 +1,44 @@
 {
   "name": "max-liu-portfolio",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode drafts --host 127.0.0.1",
     "typecheck": "tsc -b --noEmit",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs",
+    "build:local": "vite build --mode drafts && node scripts/prerender.mjs --drafts",
+    "test": "npm run build && node --test scripts/site.test.mjs",
+    "test:local": "npm run build:local && node scripts/site.test.mjs --drafts",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preview:local": "vite preview --host 127.0.0.1 --outDir dist-local"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-icons": "^5.3.0",
-    "react-router-dom": "^7.14.2"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
-    "@eslint/js": "^9.9.1",
+    "@eslint/js": "^10.0.1",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.18",
-    "eslint": "^9.9.1",
-    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
-    "eslint-plugin-react-refresh": "^0.4.11",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^15.9.0",
-    "postcss": "^8.4.35",
-    "tailwindcss": "^3.4.1",
-    "terser": "^5.37.0",
+    "markdown-it": "^15.2.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.19",
+    "terser": "^5.51.4",
     "typescript": "^5.5.3",
-    "typescript-eslint": "^8.3.0",
-    "vite": "^5.4.2"
+    "typescript-eslint": "^8.77.0",
+    "vite": "^6.4.6",
+    "yaml": "^2.9.1"
   }
 }

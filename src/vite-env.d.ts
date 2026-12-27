@@ -1,1 +1,45 @@
 /// <reference types="vite/client" />
+
+declare module 'virtual:posts' {
+  export interface ArchiveLink {
+    title: string;
+    date: string;
+    channel: string;
+    topic: string;
+    sourceName: string;
+    syndication: string;
+    summary?: string;
+    related?: string;
+  }
+  export const archiveLinks: ArchiveLink[];
+  export const xNotes: Partial<Record<string, { summary: string; related?: string }>>;
+  export const previewOnly: boolean;
+  interface PostMetadata {
+    title: string;
+    subtitle?: string;
+    topic?: string;
+    summary: string;
+    original?: string;
+    channel?: string;
+    sourceName?: string;
+    syndication?: string;
+    coverage?: 'complete' | 'partial' | 'text';
+    dateLabel?: 'original';
+    published?: string;
+    updated?: string;
+    cover?: string;
+    coverAlt?: string;
+    related?: string;
+    date: string;
+    path: string;
+    draft: boolean;
+    minutes: number;
+    headings: { id: string; title: string }[];
+  }
+  export type Post = PostMetadata & (
+    | { html: string; load?: never }
+    | { html?: never; load: () => Promise<{ default: string }> }
+  );
+  const posts: Post[];
+  export default posts;
+}

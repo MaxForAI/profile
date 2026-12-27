@@ -1,19 +1,23 @@
-import Hero from '../components/Hero';
 import About from '../components/About';
+import Archive from '../components/Archive';
+import Hero from '../components/Hero';
 import Projects from '../components/Projects';
+import Research from '../components/Research';
+import Writing from '../components/Writing';
 import Contact from '../components/Contact';
-import NavBar from '../components/NavBar';
 
-const Home = () => {
+export default function Home() {
   return (
-    <div className="bg-black text-white">
-      <NavBar />
-      <Hero />
-      <Projects />
-      <About />
+    <>
+      <main id="content">
+        <Hero />
+        <Projects />
+        <Archive />
+        <Research />
+        <Writing />
+        <About />
+      </main>
       <Contact />
-    </div>
+    </>
   );
-};
-
-export default Home;
+}

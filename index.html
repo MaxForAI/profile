@@ -1,72 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- 网站图标 -->
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
-    
-    <!-- Apple Touch Icons -->
-    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="mask-icon" href="./icons/safari-pinned-tab.svg" color="#000000" />
-    <meta name="apple-mobile-web-app-title" content="Max Liu" />
-    <meta name="application-name" content="Max Liu" />
-    <meta name="msapplication-TileColor" content="#000000" />
-    <meta name="theme-color" content="#000000" />
-    
-    <title>Max Liu - AI Developer & Community Builder</title>
-
-    <!-- SEO Meta Tags -->
-    <meta name="description" content="Max Liu's portfolio - AI Developer, Community Builder, and Tech Enthusiast. Founder of AdventureX and HackathonWeekly." />
-    <meta name="keywords" content="Max Liu, AI Developer, Community Builder, AdventureX, HackathonWeekly, Tech, Innovation" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#080a0d" />
     <meta name="author" content="Max Liu" />
-
-    <!-- Open Graph Meta Tags -->
-    <meta property="og:title" content="Max Liu - AI Developer & Community Builder" />
-    <meta property="og:description" content="Max Liu's portfolio - AI Developer, Community Builder, and Tech Enthusiast. Founder of AdventureX and HackathonWeekly." />
-    <meta property="og:image" content="https://maxliu.dev/images/hero-screenshot.webp" />
-    <meta property="og:url" content="https://maxliu.dev" />
-    <meta property="og:type" content="website" />
-
-    <!-- Twitter Card Meta Tags -->
+    <title>Max Liu · MaxForAI</title>
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Max Liu - AI Developer & Community Builder" />
-    <meta name="twitter:description" content="Max Liu's portfolio - AI Developer, Community Builder, and Tech Enthusiast. Founder of AdventureX and HackathonWeekly." />
-    <meta name="twitter:image" content="https://maxliu.dev/images/hero-screenshot.webp" />
-
-    <!-- 预加载关键资源 -->
-    <link rel="preload" as="image" href="./images/profile.webp" type="image/webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="./images/projects/project1.webp" type="image/webp" fetchpriority="high" />
-    
-    <!-- 结构化数据 -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Max Liu",
-      "jobTitle": "Head of Developer Relations & Community Operations",
-      "worksFor": {
-        "@type": "Organization",
-        "name": "Sapient"
-      },
-      "url": "https://maxliu.dev",
-      "sameAs": [
-        "https://github.com/MaxLiu199909",
-        "https://www.linkedin.com/in/max-liu-645814138/",
-        "https://x.com/Max939566737067"
-      ],
-      "description": "AI Developer, Community Builder, and Tech Enthusiast. Founder of AdventureX and HackathonWeekly."
-    }
-    </script>
+    <meta name="twitter:creator" content="@MaxForAI" />
+    <link rel="preload" as="font" href="./fonts/space-grotesk-500.ttf" type="font/ttf" crossorigin />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
-    <noscript>
-      <p>Please enable JavaScript to view this website.</p>
-    </noscript>
   </body>
 </html>

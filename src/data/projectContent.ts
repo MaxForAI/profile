@@ -57,6 +57,8 @@ export type ProjectSection =
   | StatCardsSection;
 
 export interface ProjectContent {
+  caption: LocalizedText;
+  archiveCover?: string;
   title: LocalizedText;
   description: LocalizedText;
   projectNumber: number;
@@ -65,6 +67,7 @@ export interface ProjectContent {
 
 export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree' | 'projectFour', ProjectContent> = {
   projectOne: {
+    caption: { zh: '72 小时青年黑客松', en: 'A 72-hour youth hackathon' },
     title: {
       en: "AdventureX - China's First Youth Hackathon",
       zh: "AdventureX - 中国年轻人第一场黑客松",
@@ -270,6 +273,8 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
     ],
   },
   projectTwo: {
+    archiveCover: 'education.webp',
+    caption: { zh: '按学习进度调整练习', en: 'Practice tailored to your pace' },
     title: {
       en: 'AI Education - Personalized Learning Revolution',
       zh: 'AI 教育 - 个性化学习革命',
@@ -430,6 +435,8 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
     ],
   },
   projectThree: {
+    archiveCover: 'beautytest.webp',
+    caption: { zh: '肤色分析与护肤建议', en: 'Skin tone and skincare tips' },
     title: {
       en: 'BeautyTest - AI Skin Analysis Assistant',
       zh: '美美测 - AI肤色分析助手',
@@ -600,6 +607,8 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
     ],
   },
   projectFour: {
+    archiveCover: 'safeeat.webp',
+    caption: { zh: '拍照读懂食品配料表', en: 'Scan and read food labels' },
     title: {
       en: 'SafeEat - Your AI Food Safety Assistant',
       zh: '放心吃吧 - 你的AI食品安全助手',

@@ -1,46 +1,38 @@
-import React from 'react';
+import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { profile } from '../data/profile';
+import { assetPath } from '../utils/assetPath';
+import CopyButton from './CopyButton';
 
-interface WeChatModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  wechatId: string;
-  qrCodeUrl: string;
-}
+export default function WeChatModal({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const zh = useLanguage().language === 'zh';
 
-const WeChatModal: React.FC<WeChatModalProps> = ({ isOpen, onClose, wechatId, qrCodeUrl }) => {
-  if (!isOpen) return null;
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  function close() {
+    dialog.current?.close();
+    onClose();
+  }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 relative">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 transition-colors"
-        >
-          <X size={24} />
-        </button>
-        
-        <div className="space-y-6">
-          <h3 className="text-2xl font-bold text-gray-900">WeChat</h3>
-          
-          <div className="space-y-2">
-            <p className="text-gray-600">ID: <span className="font-medium text-gray-900">{wechatId}</span></p>
-            <div className="flex justify-center">
-              <img
-                src={qrCodeUrl}
-                alt="WeChat QR Code"
-                className="w-64 h-64 object-contain"
-              />
-            </div>
-            <p className="text-sm text-gray-500 text-center mt-4">
-              扫描二维码添加好友
-            </p>
-          </div>
+    <dialog ref={dialog} className="wechat" aria-labelledby="wechat-heading"
+      onCancel={close} onClick={event => { if (event.currentTarget === event.target) close(); }}>
+      <div className="wechat-body">
+        <div className="wechat-heading">
+          <h2 id="wechat-heading">{zh ? '加我微信' : 'Add me on WeChat'}</h2>
+          <button className="icon-button" aria-label={zh ? '关闭' : 'Close'} onClick={close}><X size={21} /></button>
         </div>
+        <div className="wechat-code">
+          <img src={assetPath('wechat-qr_副本.jpg')} width="1194" height="1575" alt={zh ? '打开微信扫一扫，加 Max 为好友' : 'Scan this code with WeChat to add Max'} />
+        </div>
+        <p>{profile.wechat}<CopyButton value={profile.wechat} label={zh ? '复制微信号' : 'Copy WeChat ID'} /></p>
       </div>
-    </div>
+    </dialog>
   );
-};
-
-export default WeChatModal;
+}

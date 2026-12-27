@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://maxliu.dev/sitemap.xml
+Sitemap: https://maxforai.com/sitemap.xml

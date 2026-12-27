@@ -1,67 +1,37 @@
-import React from 'react';
-import ProjectNavBar from './ProjectNavBar';
+import type { ReactNode } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import Link from './SiteLink';
 import { useLanguage } from '../context/LanguageContext';
+import type { ProjectContent } from '../data/projectContent';
+import { projectPages } from '../data/pageMetadata';
 import { assetPath } from '../utils/assetPath';
 
-interface ProjectLayoutProps {
-  children: React.ReactNode;
-  title: {
-    en: string;
-    zh: string;
-  };
-  description: {
-    en: string;
-    zh: string;
-  };
-  projectNumber: number;
-  backgroundImage?: string;
+interface ProjectLayoutProps extends Pick<ProjectContent, 'title' | 'description' | 'projectNumber'> {
+  children: ReactNode;
 }
 
-const ProjectLayout = ({ children, title, description, projectNumber, backgroundImage }: ProjectLayoutProps) => {
+const dimensions = [804, 717, 2162, 1600];
+
+export default function ProjectLayout({ children, title, description, projectNumber }: ProjectLayoutProps) {
   const { language } = useLanguage();
-  const defaultBackgroundImage = CSS.supports('(background-image: -webkit-image-set(url("") 1x))')
-    ? assetPath(`images/projects/project${projectNumber}.webp`)
-    : assetPath(`images/projects/project${projectNumber}.jpg`);
-  const resolvedBackgroundImage = backgroundImage ? assetPath(backgroundImage) : defaultBackgroundImage;
+  const zh = language === 'zh';
+  const archive = Object.entries(projectPages);
+  const [nextPath, next] = archive[projectNumber % archive.length];
 
   return (
-    <div className="min-h-screen bg-white">
-      <ProjectNavBar />
-      
-      {/* Hero Section */}
-      <div 
-        className="relative min-h-[80vh] flex items-center"
-        style={{
-          backgroundImage: `url(${resolvedBackgroundImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundAttachment: 'fixed'
-        }}
-      >
-        {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/30"></div>
-
-        {/* Content */}
-        <div className="relative z-10 container mx-auto px-4 py-20">
-          <div className="max-w-4xl">
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-              {language === 'en' ? title.en : title.zh}
-            </h1>
-            <p className="text-xl md:text-2xl text-gray-200 leading-relaxed">
-              {language === 'en' ? description.en : description.zh}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Content Section */}
-      <section className="relative z-10 bg-white">
-        <div className="max-w-6xl mx-auto px-4 py-16">
-          {children}
-        </div>
-      </section>
-    </div>
+    <main id="content" className="wrap case">
+      <Link className="text-link case-back" to="/#archive"><ArrowLeft size={18} aria-hidden="true" />{zh ? '更多作品' : 'More work'}</Link>
+      <h1>{title[language]}</h1>
+      <p className="case-description">{description[language]}</p>
+      <a className="case-cover" href={assetPath('images/projects/project' + projectNumber + '.jpg')} rel="noopener noreferrer" target="_blank">
+        <img src={assetPath('images/projects/project' + projectNumber + '.webp')} width="1200" height={dimensions[projectNumber - 1]}
+          alt={(zh ? '查看原图 · ' : 'View full image · ') + title[language]} />
+      </a>
+      <div className="case-content">{children}</div>
+      <nav className="case-links" aria-label={zh ? '浏览其他项目' : 'Browse other projects'}>
+        <Link className="text-link" to="/#archive"><ArrowLeft size={18} aria-hidden="true" />{zh ? '全部项目' : 'All projects'}</Link>
+        <Link className="text-link" to={nextPath}>{next.title[language].split(' - ')[0]}<ArrowRight size={18} aria-hidden="true" /></Link>
+      </nav>
+    </main>
   );
-};
-
-export default ProjectLayout;
+}
