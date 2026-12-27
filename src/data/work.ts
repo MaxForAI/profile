@@ -2,6 +2,7 @@ import type { LocalizedText } from './projectContent';
 import { projects } from './profile';
 
 export interface WorkDetail {
+  pageTitle: LocalizedText;
   category: LocalizedText;
   purpose: LocalizedText;
   result: { label: LocalizedText; value: string }[];
@@ -12,6 +13,7 @@ export interface WorkDetail {
 // Keep the measurement, conditions and source together. The home links live in profile.ts.
 const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
   micarun: {
+    pageTitle: { zh: 'MicaRun 让多个 Mac 应用共用一个本地模型', en: 'MicaRun · Share one local AI model across Mac apps' },
     category: { zh: 'Mac 本地推理', en: 'On-device AI on Mac' },
     purpose: {
       zh: 'MicaRun 是在 Apple 芯片 Mac 上运行文本、语音和视频模型的开源工具。多个应用可以连接同一个本地服务，共用已经载入的模型。',
@@ -46,6 +48,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
     ],
   },
   tokenless: {
+    pageTitle: { zh: 'Tokenless 如何减少 Claude Code 重复发送的 Token', en: 'Tokenless for Claude Code · Reduce repeated context' },
     category: { zh: 'Claude Code 上下文管理', en: 'Context management for Claude Code' },
     purpose: {
       zh: 'Tokenless 帮 Claude Code 减少反复发送的日志、代码差异和文件内容。完整输出保存在本机，模型先读精简版，需要核对细节时可以按行号或关键词展开。',
@@ -54,7 +57,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
     result: [
       { label: { zh: '关闭时的请求 Token', en: 'Request tokens, off' }, value: '1,017,642' },
       { label: { zh: '开启后的三次结果', en: 'Range across three runs' }, value: '403,995–473,354' },
-      { label: { zh: '估算降幅', en: 'Estimated reduction' }, value: '54–60%' },
+      { label: { zh: '估算降幅', en: 'Estimated reduction' }, value: '53.5–60.3%' },
     ],
     sections: [
       { id: 'context', title: { zh: '改一次样式，为什么会用掉这么多 Token？', en: 'Why can one style change consume so many tokens?' },
@@ -62,10 +65,10 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
           zh: '一次页面调整可能需要先读很长的 CSS，再反复编辑、核对结果。后续请求会带上先前读过的内容。Tokenless 让模型先看到和操作有关的片段，把大段原文保留在本地，减少同一份内容在多轮请求中的重复。',
           en: 'A visual change can involve reading a large stylesheet, making several edits and checking each result. Earlier tool output can travel with each new request. Tokenless keeps the full file locally and passes along smaller excerpts.',
         } },
-      { id: 'measurement', title: { zh: '54–60% 能代表每次使用的节省吗？', en: 'Will every session save 54–60%?' },
+      { id: 'measurement', title: { zh: '这次少发了多少 Token？', en: 'How much did the CSS test save?' },
         text: {
-          zh: '这个范围只适用于一次大型 CSS 文件的视觉调整任务。按 Claude Code 实际发出的 API 请求体估算，完全关闭 Tokenless 时用掉 1,017,642 个请求 Token，开启后的三次运行分别落在 403,995 到 473,354 之间，降幅约 54–60%。实际费用还取决于模型定价、缓存和回复长度。',
-          en: 'The 54–60% drop in estimated request tokens applies to one visual-edit task on a large CSS file. Actual Claude Code API request bodies yielded an estimate of 1,017,642 tokens with Tokenless fully off and 403,995 to 473,354 across three runs with it on. Pricing, caching and output length also affect the bill.',
+          zh: '同一项大型 CSS 视觉修改任务，关闭 Tokenless 的一次测量为 1,017,642 个请求 Token，开启后的三次分别为 403,995、473,354 和 407,603。按 Claude Code 发出的 API 请求体估算，降幅约为 53.5% 至 60.3%。这个范围只描述这次测试，费用还取决于模型定价、缓存和回复长度。',
+          en: 'One run with Tokenless off used an estimated 1,017,642 request tokens. Three runs with it on used 403,995, 473,354 and 407,603. That is a 53.5% to 60.3% reduction for this specific CSS task, estimated from Claude Code API request bodies. Pricing, caching and output length also affect the bill.',
         } },
       { id: 'review', title: { zh: '怎么查回被省略的内容？', en: 'How do I inspect omitted details?' },
         text: {
@@ -80,6 +83,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
     ],
   },
   open3dassets: {
+    pageTitle: { zh: 'Open3DAssets 用 Codex 下载带动画和许可记录的 GLB 模型', en: 'Open3DAssets · Find animated GLB models with Codex' },
     category: { zh: 'Codex 的 3D 模型工具', en: '3D assets for Codex' },
     purpose: {
       zh: 'Open3DAssets 让 Codex 从本地目录检索 3D 模型，选中后只下载一个 GLB。随模型保存的记录列出来源、作者、许可和文件中的动画。',

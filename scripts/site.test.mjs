@@ -76,6 +76,8 @@ for (const [path, html] of pages) {
     if (work.includes(basePath)) {
       const software = graph.find(node => node['@type'] === 'SoftwareSourceCode');
       assert.equal(software.contributor['@id'], person['@id']);
+      assert.ok(title.startsWith(software.name) && title.endsWith(' | MaxForAI'));
+      assert.ok(title.includes({ MicaRun: 'Mac', Tokenless: 'Claude Code', Open3DAssets: 'Codex' }[software.name]));
       assert.ok(html.includes('href="' + software.codeRepository + '"'));
       assert.equal(software.citation.length, 3);
       assert.ok(software.citation.every(href => html.includes('href="' + href + '"')));
@@ -141,6 +143,7 @@ test('404 and blog discovery files expose only public, canonical pages', () => {
   const visible = posts.filter(post => !post.draft);
   assert.equal(existsSync(join(output, 'feed.xml')), visible.length > 0);
   const feed = visible.length ? read('feed.xml') : '';
+  assert.equal(list.includes('](' + home + 'feed.xml)'), !!feed);
   for (const html of pages.values()) assert.equal(html.includes('type="application/rss+xml"'), !!feed);
   assert.equal((feed.match(/<item>/g) ?? []).length, visible.length);
   assert.equal((feed.match(/<pubDate>/g) ?? []).length, visible.filter(post => post.published).length);
@@ -172,6 +175,13 @@ test('XML escapes editorial text and uses only confirmed dates', () => {
   const site = sitemap(catalog);
   assert.equal((site.match(/<lastmod>/g) ?? []).length, 1);
   assert.ok(site.includes('<lastmod>2025-11-07</lastmod>'));
+  const firstEdition = { path: '/blog/new/', published: '2026-11-01' };
+  const changed = sitemap({ ...catalog, posts: [firstEdition,
+    { ...firstEdition, path: '/blog/copy/', syndication: 'https://example.org/edition' },
+    { ...firstEdition, path: '/blog/old/', original: 'https://example.org/old' },
+  ] });
+  assert.ok(changed.includes('/blog/new/</loc><lastmod>2026-11-01</lastmod>'));
+  assert.equal((changed.match(/<lastmod>/g) ?? []).length, 1);
   assert.throws(() => sitemap({ ...catalog, paths: ['/blog/example/'] }), /Duplicate/);
 });
 
@@ -257,7 +267,12 @@ test('the bilingual biography keeps projects, research and the available publica
 
 test('the blog separates readable posts from the four original X links', () => {
   const index = pages.get('/blog/');
-  assert.match(index, /<title>博客 · 01Founder 与 X 文章 \| Max Liu<\/title>/);
+  assert.match(index, /<title>Max Liu 的博客 · AI 产品实测与开源工具 \| 01Founder<\/title>/);
+  for (const path of ['/blog/', '/en/blog/']) {
+    const blog = pages.get(path);
+    assert.match(blog, /rel="author"[^>]*href="\/(?:en\/)?#about"/);
+    assert.equal(blog.includes('href="/feed.xml"'), !drafts && posts.length > 0);
+  }
   assert.match(index, /公众号/);
   assert.match(index, /01Founder/);
   assert.match(index, /type="search"/);
@@ -281,12 +296,21 @@ test('the blog separates readable posts from the four original X links', () => {
     assert.equal(entry.dateModified, post.updated);
     assert.equal(entry.sameAs, post.original);
     assert.equal(entry.isBasedOn?.url, post.syndication);
+    assert.deepEqual(entry.citation ?? [], post.citations);
+    assert.ok(post.citations.every(link => post.html.includes('href="' + link.replaceAll('&', '&amp;') + '"')));
     if (post.channel) assert.equal(entry.isPartOf[1].name, post.channel);
     assert.match(html, /rel="author"[^>]*href="\/#about"/);
     if (post.related) {
       const project = '/work/' + post.related + '/';
       const dest = work.includes(project) ? project : '/#' + post.related;
       assert.ok(html.includes('href="' + dest + '"'), 'Missing related project');
+      if (work.includes(project)) {
+        const software = graphOf(pages.get(project)).find(node => node['@type'] === 'SoftwareSourceCode');
+        assert.equal(entry.about['@id'], software['@id']);
+        assert.equal(entry.about.codeRepository, software.codeRepository);
+      } else {
+        assert.ok(pages.get('/').includes('href="' + entry.mentions.url + '"'));
+      }
     }
     assert.equal(!!entry.image, !!post.cover);
     if (post.cover) assert.equal(entry.image, new URL(post.cover, home).href);
@@ -389,6 +413,7 @@ test('Markdown keeps one title, links original sources and escapes input HTML', 
   assert.equal(post.path, '/blog/example/');
   assert.equal(post.summary, '正文');
   assert.equal(post.original, 'https://mp.weixin.qq.com/s/example');
+  assert.deepEqual(post.citations, ['https://example.org']);
   assert.equal(post.headings.length, 1);
   assert.match(post.html, /<h2 id="section-1">章节<\/h2>/);
   assert.match(post.html, /rel="noopener noreferrer"/);
@@ -398,6 +423,14 @@ test('Markdown keeps one title, links original sources and escapes input HTML', 
   assert.throws(() => parsePost('2026-11-30-error.md', sample.replace('https://', 'javascript:'), false), /HTTPS/);
   assert.throws(() => parsePost('2026-11-30-error.md', sample.replace('original:', 'syndication:'), true), /metadata/);
   assert.throws(() => parsePost('2026-11-30-error.md', sample + '\n\n![](https://example.org/image)', true, new Map()), /Unlisted/);
+});
+
+test('article sources only include explicit, unique public HTTPS references', () => {
+  const body = ['# Article', 'https://auto.example.com', '[in-site](/work/micarun/)',
+    '[document](https://docs.example.com/guide) [same](https://docs.example.com/guide)',
+    '[other](http://example.com)', '`https://code.example.com`'].join('\n\n');
+  assert.deepEqual(parsePost('2026-11-30-links.md', body, false).citations, ['https://docs.example.com/guide']);
+  assert.deepEqual(parsePost('2026-11-30-links.md', body, true).citations, []);
 });
 
 test('article metadata distinguishes first publication from reprint dates and local drafts', () => {

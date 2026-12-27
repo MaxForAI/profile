@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { useOutlet, useSearchParams } from 'react-router-dom';
-import posts from 'virtual:posts';
+import posts, { previewOnly } from 'virtual:posts';
+import Link from '../components/SiteLink';
 import { useLanguage } from '../context/LanguageContext';
 import { ArticleList, Publications } from '../components/Writing';
 import { profile } from '../data/profile';
@@ -124,6 +125,16 @@ export default function Blog() {
       <div className="blog-heading">
         <h1>{zh ? '博客' : 'Blog'}{zh && <span className="section-en" lang="en" aria-hidden="true">Blog</span>}</h1>
         <Publications />
+      </div>
+      <div className="blog-intro">
+        <p>{zh ? (
+          <>我是 <Link to="/#about" rel="author">Max Liu</Link>，GitHub 上的 <a href={profile.github}>MaxForAI</a>。我在公众号 {profile.publication} 写 AI 产品实测，在这里记录自己做开源工具时遇到的问题。</>
+        ) : (
+          <>I’m <Link to="/#about" rel="author">Max Liu</Link>, or <a href={profile.github}>MaxForAI</a> on GitHub. I review AI products on {profile.publication} and write here in Chinese about the tools I build.</>
+        )}</p>
+        {!previewOnly && posts.length > 0 && <a className="feed-link" href="/feed.xml" type="application/rss+xml">
+          {zh ? '订阅 RSS' : 'RSS feed'}
+        </a>}
       </div>
       <div className="blog-tools">
         {sources.size > 1 ? (

@@ -7,8 +7,10 @@ const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>\n';
 export function sitemap({ origin, paths, posts }) {
   const entries = [...paths.map(path => ({ path })), ...posts];
   if (new Set(entries.map(entry => entry.path)).size !== entries.length) throw new Error('Duplicate sitemap URL');
-  const urls = entries.map(({ path, updated }) => {
-    const modified = updated ? '<lastmod>' + updated + '</lastmod>' : '';
+  const urls = entries.map(({ path, updated, published, original, syndication }) => {
+    // A new on-site article has a known starting date. Reprints may have been edited since publication.
+    const changed = updated ?? (original || syndication ? undefined : published);
+    const modified = changed ? '<lastmod>' + changed + '</lastmod>' : '';
     return '  <url><loc>' + escapeXml(origin + path) + '</loc>' + modified + '</url>';
   });
   return xmlHeader + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
@@ -55,7 +57,8 @@ export function readingList({ origin, posts, work, research }) {
     '', '## Research', '',
     ...research.map(item => '- [' + item.title + '](' + item.href + ') · ' + item.description),
     ...(posts.length ? ['', '## Writing in Chinese', '',
-      ...posts.slice(0, 20).map(item => '- [' + plain(item.title) + '](' + origin + item.path + ')')] : []),
+      '- [RSS](' + origin + '/feed.xml)',
+      ...posts.slice(0, 20).map(item => '- [' + plain(item.title) + '](' + origin + item.path + ') · ' + plain(item.summary))] : []),
     '',
   ].join('\n');
 }

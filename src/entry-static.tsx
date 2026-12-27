@@ -15,7 +15,8 @@ export const catalog = {
   paths: translated,
   work: featuredWork.map(({ title, description, path }) => ({ title, description: description.en, path })),
   research: research.map(({ title, description, href }) => ({ title, description: description.en, href })),
-  posts: publicPosts.map(({ title, path, published, updated, summary, topic }) => ({ title, path, published, updated, summary, topic })),
+  posts: publicPosts.map(({ title, path, published, updated, original, syndication, summary, topic }) =>
+    ({ title, path, published, updated, original, syndication, summary, topic })),
 };
 
 export function render(path: string) {

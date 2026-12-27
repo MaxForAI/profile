@@ -2,6 +2,7 @@ import posts, { previewOnly } from 'virtual:posts';
 import { projectContents, type ProjectContent } from './projectContent';
 import { profile, research } from './profile';
 import { featuredWork } from './work';
+import { relatedProject } from './writing';
 import { basePath, languagePath, pathLanguage } from '../utils/languagePath';
 
 export const origin = 'https://maxforai.com';
@@ -47,6 +48,7 @@ export function pageMetadata(pathname: string) {
   const project = projectPages[path];
   const work = featuredWork.find(item => item.path === path);
   const post = zh ? posts.find(item => item.path === path) : undefined;
+  const subject = relatedProject(post?.related);
   const homePage = path === '/';
   const blog = path === '/blog/';
   const bilingual = bilingualPaths.includes(path);
@@ -58,14 +60,14 @@ export function pageMetadata(pathname: string) {
     : work?.title ?? project?.title[locale] ?? post?.title ?? '404';
   const title = homePage
     ? (zh ? 'Max Liu（MaxForAI）· AI 产品、开源工具与写作' : 'Max Liu (MaxForAI) · AI projects, open source and writing')
-    : blog ? (zh ? '博客 · 01Founder 与 X 文章 | Max Liu' : 'Blog · 01Founder and X | Max Liu')
-    : work ? work.title + ' · ' + work.detail.category[locale] + ' | MaxForAI'
+    : blog ? (zh ? 'Max Liu 的博客 · AI 产品实测与开源工具 | 01Founder' : 'Blog · AI tools and experiments | Max Liu · 01Founder')
+    : work ? work.detail.pageTitle[locale] + ' | MaxForAI'
     : post?.channel ? name + ' | ' + post.channel + ' · Max Liu' : name + ' | Max Liu';
   const description = homePage
     ? (zh ? 'Max Liu（MaxForAI）开发 MicaRun、Tokenless 和 Open3DAssets，参与 iBench 评测，在公众号 01Founder 写 Mac 本地推理、AI 编程与产品实测。'
       : 'Max Liu builds MicaRun, Tokenless and Open3DAssets, contributes to iBench and writes about local inference on Mac, coding agents and AI products on 01Founder.')
-    : blog ? (zh ? 'Max Liu 的公众号 01Founder 和 X 文章，涵盖 AI 产品实测、编程智能体、模型研究与开源社区。'
-      : 'Writing by Max Liu on 01Founder and X about AI products, coding agents, language models and open source.')
+    : blog ? (zh ? 'Max Liu（MaxForAI）在公众号 01Founder 写 AI 产品实测。这里收录 Claude Code 的 Token 用量、Mac 本地推理、用 Codex 找 3D 模型和验收 AI 代码的实验与复盘。'
+      : 'Max Liu (MaxForAI), author of 01Founder, writes in Chinese about Claude Code token usage, local AI on Mac, working with 3D assets in Codex and testing AI-generated software.')
     : work?.detail.purpose[locale] ?? project?.description[locale] ?? post?.summary ?? (zh ? '页面不存在' : 'Page not found');
   const crumbs = homePage ? undefined : breadcrumb(url, name, home, post ? origin + '/blog/' : undefined);
   const pageId = url + '#page';
@@ -92,6 +94,13 @@ export function pageMetadata(pathname: string) {
         name: post.channel, author: reference(authorId) },
     ] : reference(origin + '/blog/#main'),
     articleSection: post.topic, datePublished: post.published, dateModified: post.updated,
+    about: subject && 'path' in subject ? {
+      '@type': 'SoftwareSourceCode', '@id': origin + subject.path + '#main',
+      name: subject.title, url: origin + subject.path, codeRepository: subject.repo,
+    } : undefined,
+    mentions: subject && !('path' in subject)
+      ? { '@type': 'CreativeWork', name: subject.title, url: subject.href } : undefined,
+    citation: post.citations.length ? post.citations : undefined,
     image: post.cover ? image : undefined,
     isBasedOn: post.syndication ? { '@type': 'CreativeWork', url: post.syndication, name: post.title,
       isPartOf: { '@type': 'WebSite', name: post.sourceName } } : undefined,

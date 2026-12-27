@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import Link from '../components/SiteLink';
+import CopyButton from '../components/CopyButton';
 import posts, { type Post } from 'virtual:posts';
 import { ArticleDate } from '../components/Writing';
 import { useLanguage } from '../context/LanguageContext';
@@ -21,6 +23,11 @@ function ArticleBody({ post }: { post: Post }) {
   const zh = useLanguage().language === 'zh';
   const [html, setHtml] = useState(post.html ?? (initial?.path === post.path ? initial.html : undefined));
   const [failed, setFailed] = useState(false);
+  const [examples, setExamples] = useState<HTMLElement[]>([]);
+  const findExamples = useCallback((body: HTMLDivElement | null) => {
+    const tools = body?.querySelectorAll<HTMLElement>('.code-sample > .code-tools');
+    if (tools?.length) setExamples(Array.from(tools));
+  }, []);
   useEffect(() => {
     if (html !== undefined || !post.load) return;
     let active = true;
@@ -42,7 +49,14 @@ function ArticleBody({ post }: { post: Post }) {
   if (failed) return <a className="text-link" href={post.path}>{zh ? '重新打开文章' : 'Reload article'}</a>;
   if (html === undefined) return <p className="prose" role="status">{zh ? '正在加载正文…' : 'Loading…'}</p>;
   // The build renders Markdown with raw HTML input disabled.
-  return <div className="prose" data-post={post.path} lang="zh-CN" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <>
+    <div ref={findExamples} className="prose" data-post={post.path} lang="zh-CN" dangerouslySetInnerHTML={{ __html: html }} />
+    {examples.map((target, i) => createPortal(
+      <CopyButton label={zh ? '复制代码' : 'Copy code'}
+        value={target.nextElementSibling?.querySelector('code')?.textContent?.trimEnd() ?? ''} />,
+      target, String(i),
+    ))}
+  </>;
 }
 
 export default function Article({ post }: { post: Post }) {

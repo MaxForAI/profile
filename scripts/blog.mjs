@@ -5,6 +5,13 @@ import { parse } from 'yaml';
 
 // Only the build process reads Markdown. Raw HTML stays disabled.
 const markdown = new MarkdownIt({ html: false, linkify: true });
+const renderFence = markdown.renderer.rules.fence;
+markdown.renderer.rules.fence = (tokens, index, ...rest) => {
+  const code = renderFence(tokens, index, ...rest);
+  const language = tokens[index].info.trim().split(/\s+/)[0];
+  const label = markdown.utils.escapeHtml(language);
+  return '<div class="code-sample"><div class="code-tools">' + label + '</div>' + code + '</div>\n';
+};
 const publicFolder = 'posts';
 const draftFolder = 'drafts.local';
 const archive = '01founder.local';
@@ -115,6 +122,7 @@ export function parsePost(filename, source, draft, images) {
   const path = '/blog/' + slug + '/';
   const tokens = markdown.parse(body, {});
   const headings = [];
+  const citations = new Set();
   let firstParagraph = '';
   for (const [index, token] of tokens.entries()) {
     if (token.type === 'heading_open' && token.tag === 'h1') fail('Use ## for section headings');
@@ -144,6 +152,8 @@ export function parsePost(filename, source, draft, images) {
       // The <base> element points to the site root, including on article pages.
       if (href?.startsWith('#')) child.attrSet('href', path + href);
       if (href?.startsWith('https://') || href?.startsWith('http://')) {
+        // Only cite explicit, visible links. Auto-linked prose and code examples are not references.
+        if (!draft && child.type === 'link_open' && !child.markup && https(href)) citations.add(href);
         child.attrSet('target', '_blank');
         child.attrSet('rel', 'noopener noreferrer');
       }
@@ -161,7 +171,8 @@ export function parsePost(filename, source, draft, images) {
   const firstImage = first?.type === 'image' ? first.attrGet('src') : undefined;
   const cover = fields.cover || (images?.has(firstImage) ? firstImage : undefined);
   const listedDate = fields.syndication ? date : published ?? date;
-  return { ...fields, title, summary, date: listedDate, published, cover, path, draft, minutes, headings, html };
+  return { ...fields, title, summary, date: listedDate, published, cover, path, draft, minutes, headings,
+    citations: [...citations], html };
 }
 
 export function readPosts(includeDrafts = false, contentRoot = 'content') {
