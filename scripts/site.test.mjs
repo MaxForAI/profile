@@ -46,6 +46,8 @@ for (const [path, html] of pages) {
     assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1);
     assert.equal((html.match(/<meta name="description" content="[^"]+"/g) ?? []).length, 1);
     assert.equal((html.match(/<meta name="robots"/g) ?? []).length, 1);
+    const verification = html.split('</head>')[0].match(/<meta name="google-site-verification" content="[-_a-zA-Z0-9]+"/g);
+    assert.equal(verification?.length ?? 0, path === '/' ? 1 : 0);
     assert.equal(html.includes('content="noindex, nofollow"'), drafts);
     const alternates = [...html.matchAll(/rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)];
     const languageSwitch = html.match(/<a [^>]*class="language"[^>]*>/)?.[0];

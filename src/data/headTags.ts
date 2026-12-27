@@ -1,4 +1,4 @@
-import type { PageInfo } from './pageMetadata';
+import { origin, type PageInfo } from './pageMetadata';
 
 export interface PageTag {
   tag: 'meta' | 'link' | 'script';
@@ -21,6 +21,8 @@ export function headTags(page: PageInfo): PageTag[] {
   } });
   meta('description', page.description);
   meta('robots', page.robots);
+  // Keep the public ownership tag on the canonical home page for Search Console rechecks.
+  if (page.url === origin + '/') meta('google-site-verification', 'Q7ufS9T7G8CsRS3gfJoXwcNLngvJVrREg0xacydAxHA');
   meta('og:site_name', 'MaxForAI');
   meta('og:type', page.type);
   meta('og:url', page.url);
