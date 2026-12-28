@@ -54,8 +54,8 @@ function Site() {
           <Route key={prefix} path={prefix + '/'}>
             <Route index element={<Home />} />
             <Route path="blog" element={<Blog />}>
-              {!prefix && posts.map(post => (
-                <Route key={post.path} path={post.path.slice('/blog/'.length)} element={<Article post={post} />} />
+              {posts.filter(post => post.path.startsWith(prefix + '/blog/')).map(post => (
+                <Route key={post.path} path={post.path.slice((prefix + '/blog/').length)} element={<Article post={post} />} />
               ))}
             </Route>
             {featuredWork.map(work => (

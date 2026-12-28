@@ -4,6 +4,7 @@ import { projects } from './profile';
 export interface WorkDetail {
   pageTitle: LocalizedText;
   updated: string;
+  guideSection: string;
   setup: { href: LocalizedText; label: LocalizedText };
   category: LocalizedText;
   purpose: LocalizedText;
@@ -15,6 +16,7 @@ export interface WorkDetail {
 // Keep the measurement, conditions and source together. The home links live in profile.ts.
 const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
   micarun: {
+    guideSection: 'sharing',
     updated: '2026-12-29',
     setup: { href: { zh: '#quickstart', en: '#quickstart' }, label: { zh: '下载并校验 Text 开发包', en: 'Download and verify the Text kit' } },
     pageTitle: { zh: 'MicaRun · 在 Mac 上用 MLX 运行和共享本地模型', en: 'MicaRun · Run and share local MLX models on Mac' },
@@ -54,6 +56,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
     ],
   },
   tokenless: {
+    guideSection: 'context',
     updated: '2026-12-29',
     setup: { href: { zh: '/blob/main/README.zh-CN.md#快速开始', en: '#quick-start' }, label: { zh: '安装并运行 Tokenless', en: 'Install and run Tokenless' } },
     pageTitle: { zh: 'Tokenless · Claude Code 上下文压缩工具，精简日志和 diff', en: 'Tokenless · Compress Claude Code logs and diffs' },
@@ -93,6 +96,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
     ],
   },
   open3dassets: {
+    guideSection: 'animation',
     updated: '2026-12-29',
     setup: { href: { zh: '#在-codex-中使用', en: '#在-codex-中使用' }, label: { zh: '在 Codex 中安装技能', en: 'Install the Codex skill' } },
     pageTitle: { zh: 'Open3DAssets · 用 Codex 搜索和下载带动画的 GLB 模型', en: 'Open3DAssets · Find animated GLB models with Codex' },

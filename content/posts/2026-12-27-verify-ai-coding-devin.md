@@ -1,6 +1,6 @@
 ---
 topic: 产品实测
-summary: AI 写完代码，接口返回成功，功能就能用了吗？用 2024 年的 Devin 后台案例，演示如何检查入口、登录、保存和新会话读取。附四步验收清单和可复制的提示词。
+summary: AI 写完代码，接口返回成功，功能就能用了吗？用 2024 年的 Devin 后台案例，演示如何检查入口、登录、保存和新会话读取。附四步验收清单、Playwright 示例和可复制的提示词。
 subtitle: 我让 Devin 给一个纯前端项目补后台。现在再验收，我会让它改一个站点名称，保存、刷新，再换一个没登录的浏览器，读给我看。
 updated: 2026-12-29
 jump: section-3
@@ -60,7 +60,28 @@ coverAlt: 用四步验收清单复盘 2024 年的 Devin 测试，后台页面在
 
 在同一个浏览器里多开一个普通标签页，页面仍可能读到刚才写入的本地存储。手动测的时候，我会先关掉已有的无痕窗口，再开一个新的无痕窗口，直接访问公开的前台地址。别从后台点“预览”跳过去，那条路径可能带着你登录后的权限。
 
-用 Playwright 做端到端测试时，可以给管理员和访客各建一个[独立的浏览器上下文](https://playwright.dev/docs/browser-contexts)。访客端不导入登录状态。要是前台仍显示旧值，先记下实际读到了什么，再去查保存请求、读取接口和缓存。只凭页面没变，还不能断定是哪一层出了问题。
+### 用 Playwright 怎么单独验证访客看到的内容？
+
+用 Playwright 做端到端测试时，可以给管理员和访客各建一个[独立的浏览器上下文](https://playwright.dev/docs/browser-contexts)。下面这段只读前台，检查表里的第四步。先在测试环境里改好站点名称，再把这段存进 Playwright Test 项目的 `visitor.spec.ts`。把环境变量 `PUBLIC_PAGE_URL` 设成测试前台的完整网址，把 `site-name` 换成站点名称元素实际用的测试标识。
+
+~~~ts
+import { test, expect } from '@playwright/test'
+
+test('访客能读到刚保存的站点名称', async ({ browser }) => {
+  const url = process.env.PUBLIC_PAGE_URL
+  if (!url) throw new Error('Set PUBLIC_PAGE_URL')
+  const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  try {
+    const page = await visitor.newPage()
+    await page.goto(url)
+    await expect(page.getByTestId('site-name')).toHaveText('测试首页')
+  } finally {
+    await visitor.close()
+  }
+})
+~~~
+
+如果前台仍显示旧值，先记下实际读到了什么，再去查保存请求、读取接口和缓存。只凭页面没变，还不能断定是哪一层出了问题。测完记得恢复原值，再验证一次。
 
 ## 可以直接复制的 AI 编程验收提示词
 

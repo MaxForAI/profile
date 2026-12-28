@@ -44,7 +44,7 @@ coverAlt: M3 Pro 上两个应用共享一个服务，推理进程合计占用从
 
 ## 用两个终端检查模型有没有留在内存里
 
-在 Apple 芯片的 Mac 上，按[快速开始](https://github.com/MicaHub/MicaRun#quickstart)下载并校验 Text 开发包。两个终端都进入解压后的 `MicaRunKit-Text` 目录。
+在 Apple 芯片的 Mac 上，按[快速开始](https://github.com/MicaHub/MicaRun#quickstart)下载并校验 Text 开发包。下面使用实测时的 v0.19.0 版本。两个终端都进入解压后的 `MicaRunKit-Text` 目录。
 
 第一个终端先检查预算，再启动服务。连接文件里有凭据，请用自己私有目录里尚未使用的文件名，别把它放进项目仓库。
 

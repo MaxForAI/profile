@@ -1,24 +1,35 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import App from './App';
-import { bilingualPaths, origin, pageMetadata, publicPosts } from './data/pageMetadata';
+import { sitePaths, projectPages, origin, pageMetadata, publicPosts } from './data/pageMetadata';
 import { headTags } from './data/headTags';
 import { languagePath } from './utils/languagePath';
 import { featuredWork } from './data/work';
 import { research } from './data/profile';
 import posts from 'virtual:posts';
 
-const translated = [...bilingualPaths, ...bilingualPaths.map(path => languagePath(path, 'en'))];
+const translated = [...sitePaths, ...sitePaths.map(path => languagePath(path, 'en'))];
 export const paths = [...translated, ...posts.map(post => post.path)];
+// These four indexes changed when we added the fourth guide and published the English editions.
+const collections = Object.fromEntries(['/', '/en/', '/blog/', '/en/blog/'].map(path => {
+  const language = path.startsWith('/en/') ? 'en' : 'zh';
+  const dates = publicPosts.filter(post => post.language === language)
+    .map(post => post.updated ?? post.published ?? '');
+  return [path, dates.reduce((latest, date) => date > latest ? date : latest, '2026-12-29')];
+}));
 export const catalog = {
   origin,
   paths: translated,
+  collections,
+  projects: Object.entries(projectPages).map(([path, project]) => ({
+    path, updated: project.updated, title: project.title, description: project.description,
+  })),
   work: featuredWork.map(({ title, detail, path }) => ({
     title, description: detail.purpose.en, path, updated: detail.updated,
   })),
   research: research.map(({ title, description, href }) => ({ title, description: description.en, href })),
-  posts: publicPosts.map(({ title, path, published, updated, original, syndication, summary, topic }) =>
-    ({ title, path, published, updated, original, syndication, summary, topic })),
+  posts: publicPosts.map(({ title, path, language, published, updated, original, syndication, summary, topic }) =>
+    ({ title, path, language, published, updated, original, syndication, summary, topic })),
 };
 
 export function render(path: string) {

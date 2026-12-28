@@ -41,7 +41,7 @@ export default function NavBar() {
   const [menu, setMenu] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
-  const { pathname: route, hash } = useLocation();
+  const { pathname: route, hash, state } = useLocation();
   const pathname = basePath(route);
   const { active, raised } = useActiveSection(pathname === '/', hash);
   const current = pathname === '/blog' || pathname.startsWith('/blog/') ? 'writing' : active;
@@ -85,7 +85,7 @@ export default function NavBar() {
         </Link>
         <div className="header-actions">
           {alternatePath && bilingualPaths.includes(pathname) ? (
-            <RouterLink className="language" to={alternatePath} hrefLang={zh ? 'en' : 'zh-CN'}
+            <RouterLink className="language" to={alternatePath} state={state} hrefLang={zh ? 'en' : 'zh-CN'}
               onClick={toggleLanguage} aria-label={languageLabel}>{languageBadge}</RouterLink>
           ) : !alternatePath ? (
             <button type="button" className="language" onClick={toggleLanguage} aria-label={languageLabel}>{languageBadge}</button>

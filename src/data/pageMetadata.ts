@@ -3,7 +3,7 @@ import { projectContents, type ProjectContent } from './projectContent';
 import { profile, research } from './profile';
 import { featuredWork } from './work';
 import { relatedProject } from './writing';
-import { basePath, languagePath, pathLanguage } from '../utils/languagePath';
+import { basePath, languagePath, pathLanguage, translatedArticles } from '../utils/languagePath';
 
 export const origin = 'https://maxforai.com';
 export const projectPages: Record<string, ProjectContent> = {
@@ -12,7 +12,8 @@ export const projectPages: Record<string, ProjectContent> = {
   '/project-three/': projectContents.projectThree,
   '/project-four/': projectContents.projectFour,
 };
-export const bilingualPaths = ['/', ...featuredWork.map(work => work.path), ...Object.keys(projectPages), '/blog/'];
+export const sitePaths = ['/', ...featuredWork.map(work => work.path), ...Object.keys(projectPages), '/blog/'];
+export const bilingualPaths = [...sitePaths, ...translatedArticles];
 export const publicPosts = posts.filter(post => !post.draft);
 const authorUrl = origin + '/';
 const authorId = authorUrl + '#author';
@@ -30,7 +31,7 @@ const website = {
 
 function breadcrumb(url: string, name: string, home: string, blog?: string) {
   const items = [{ name: 'MaxForAI', item: home }];
-  if (blog) items.push({ name: '博客', item: blog });
+  if (blog) items.push({ name: blog === origin + '/blog/' ? '博客' : 'Blog', item: blog });
   items.push({ name, item: url });
   return {
     '@type': 'BreadcrumbList', '@id': url + '#breadcrumbs',
@@ -47,7 +48,9 @@ export function pageMetadata(pathname: string) {
   const url = origin + languagePath(path, locale);
   const project = projectPages[path];
   const work = featuredWork.find(item => item.path === path);
-  const post = zh ? posts.find(item => item.path === path) : undefined;
+  const post = posts.find(item => item.path === (zh ? '' : '/en') + path);
+  const blogUrl = home + 'blog/';
+  const visible = publicPosts.filter(item => item.language === locale);
   const subject = relatedProject(post?.related);
   const homePage = path === '/';
   const blog = path === '/blog/';
@@ -59,17 +62,17 @@ export function pageMetadata(pathname: string) {
     : blog ? (zh ? '博客' : 'Blog')
     : work?.title ?? project?.title[locale] ?? post?.title ?? '404';
   const title = homePage
-    ? (zh ? 'Max Liu（MaxForAI）· AI 产品、开源工具与写作' : 'Max Liu (MaxForAI) · AI projects, open source and writing')
+    ? (zh ? 'Max Liu（MaxForAI）· Mac 本地推理与 AI 编程开源工具' : 'Max Liu (MaxForAI) · Open-source tools for local AI and coding')
     : blog ? (zh ? 'AI 编程实测与 Mac 本地推理 | Max Liu 的博客 · 01Founder' : 'AI coding tests and local models on Mac | Max Liu · 01Founder')
     : work ? work.detail.pageTitle[locale] + ' | MaxForAI'
     : post?.channel ? name + ' | ' + post.channel + ' · Max Liu' : name + ' | Max Liu';
   const description = homePage
-    ? (zh ? 'Max Liu（MaxForAI）开发 MicaRun、Tokenless 和 Open3DAssets，参与 iBench 评测，在公众号 01Founder 写 Mac 本地推理、AI 编程与产品实测。'
-      : 'Max Liu builds MicaRun, Tokenless and Open3DAssets, contributes to iBench and writes about local inference on Mac, coding agents and AI products on 01Founder.')
+    ? (zh ? 'Max Liu（MaxForAI）的开源工具和实测文章。用 MicaRun 在 Mac 上共享本地模型，用 Tokenless 精简 Claude Code 上下文，用 Open3DAssets 查找带动画的 GLB 模型。'
+      : 'Max Liu’s open-source tools and experiments. Share MLX models on Mac, reduce Claude Code token usage and find animated GLB models for Three.js.')
     : blog ? (zh ? 'Claude Code 怎么省 Token？两个 Mac 应用怎么共享本地模型？Max Liu 在这里分享实测数据、Three.js 播放 GLB 动画的代码和验收 AI 生成代码的提示词。'
-      : 'Experiments by Max Liu, in Chinese. Measure Claude Code token use, share a local model on Mac, play GLB animations in Three.js and test AI-generated code.')
+      : 'Hands-on guides by Max Liu. Reduce Claude Code token usage, share an MLX model on Mac, play GLB animations in Three.js and test AI-generated code.')
     : work?.detail.purpose[locale] ?? project?.description[locale] ?? post?.summary ?? (zh ? '页面不存在' : 'Page not found');
-  const crumbs = homePage ? undefined : breadcrumb(url, name, home, post ? origin + '/blog/' : undefined);
+  const crumbs = homePage ? undefined : breadcrumb(url, name, home, post ? blogUrl : undefined);
   const pageId = url + '#page';
   const page = {
     '@type': homePage ? 'ProfilePage' : blog ? 'CollectionPage' : 'WebPage',
@@ -85,18 +88,20 @@ export function pageMetadata(pathname: string) {
     }),
   };
   const entity = post ? {
-    '@type': 'BlogPosting', '@id': url + '#main', headline: name, description, url, inLanguage: 'zh-CN',
+    '@type': 'BlogPosting', '@id': url + '#main', headline: name, description, url, inLanguage: language,
+    ...(bilingual && (zh ? { workTranslation: reference(origin + '/en' + path + '#main') }
+      : { translationOfWork: reference(origin + path + '#main') })),
     author: { ...reference(authorId), '@type': 'Person', name: author.name, url: author.url },
     mainEntityOfPage: reference(pageId),
     isPartOf: post.channel ? [
-      reference(origin + '/blog/#main'),
-      { '@type': 'CreativeWorkSeries', '@id': origin + '/blog/#channel-' + encodeURIComponent(post.channel),
+      reference(blogUrl + '#main'),
+      { '@type': 'CreativeWorkSeries', '@id': blogUrl + '#channel-' + encodeURIComponent(post.channel),
         name: post.channel, author: reference(authorId) },
-    ] : reference(origin + '/blog/#main'),
+    ] : reference(blogUrl + '#main'),
     articleSection: post.topic, datePublished: post.published, dateModified: post.updated,
     about: subject && 'path' in subject ? {
-      '@type': 'SoftwareSourceCode', '@id': origin + subject.path + '#main',
-      name: subject.title, url: origin + subject.path, codeRepository: subject.repo,
+      '@type': 'SoftwareSourceCode', '@id': origin + languagePath(subject.path, locale) + '#main',
+      name: subject.title, url: origin + languagePath(subject.path, locale), codeRepository: subject.repo,
     } : undefined,
     mentions: subject && !('path' in subject)
       ? { '@type': 'CreativeWork', name: subject.title, url: subject.href } : undefined,
@@ -106,18 +111,21 @@ export function pageMetadata(pathname: string) {
       isPartOf: { '@type': 'WebSite', name: post.sourceName } } : undefined,
     sameAs: post.original,
   } : blog ? {
-    '@type': 'Blog', '@id': url + '#main', name: title, url, description, author: reference(authorId),
-    ...(publicPosts.length && { blogPost: publicPosts.map(item => reference(origin + item.path + '#main')) }),
+    '@type': 'Blog', '@id': url + '#main', name: title, url, description, author: reference(authorId), inLanguage: language,
+    ...(visible.length && { blogPost: visible.map(item => reference(origin + item.path + '#main')) }),
   } : work ? {
     '@type': 'SoftwareSourceCode', '@id': url + '#main', name, description, url, codeRepository: work.repo,
     image, inLanguage: language, mainEntityOfPage: reference(pageId), contributor: reference(authorId),
     citation: work.detail.evidence.map(source => work.repo + '/blob/main/' + source.href),
   } : project ? {
     '@type': 'CreativeWork', '@id': url + '#main', name, description, url, image, inLanguage: language,
-    mainEntityOfPage: reference(pageId),
+    mainEntityOfPage: reference(pageId), dateModified: project.updated,
+    ...(project.sections.some(section => section.source) &&
+      { citation: project.sections.flatMap(section => section.source ? [section.source.href[locale]] : []) }),
   } : undefined;
   return {
-    url: found ? url : undefined, title, description, language, image, imageAlt: post?.coverAlt,
+    url: found ? url : undefined, title, description, language, image, imageAlt: post?.coverAlt ?? project?.imageAlt[locale]
+      ?? (work ? work.title + ' · ' + work.detail.category[locale] : 'MaxForAI · MicaRun, Tokenless, Open3DAssets'),
     type: post ? 'article' : 'website', robots: !found || post?.draft || previewOnly
       ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',
     published: post?.published, updated: post?.updated, section: post?.topic,
@@ -127,7 +135,7 @@ export function pageMetadata(pathname: string) {
       { hreflang: 'en', href: origin + languagePath(path, 'en') },
       { hreflang: 'x-default', href: origin + path },
     ] : [],
-    feed: found && publicPosts.length ? origin + '/feed.xml' : undefined,
+    feed: found && visible.length ? home + 'feed.xml' : undefined,
     structured: found ? {
       '@context': 'https://schema.org', '@graph': [page, author, website, entity, crumbs].filter(Boolean),
     } : undefined,

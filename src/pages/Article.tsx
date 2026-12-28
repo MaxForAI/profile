@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import Link from '../components/SiteLink';
 import CopyButton from '../components/CopyButton';
-import posts, { type Post } from 'virtual:posts';
+import type { Post } from 'virtual:posts';
 import { ArticleDate } from '../components/Writing';
 import { useLanguage } from '../context/LanguageContext';
 import { useHydrated } from '../utils/useHydrated';
-import { relatedProject } from '../data/writing';
+import { postsByLanguage, relatedProject } from '../data/writing';
 
 // On direct entry, reuse the pre-rendered article. Reloading its JS chunk would
 // unnecessarily delay hydration and could disrupt a deep link to a heading.
@@ -50,7 +50,7 @@ function ArticleBody({ post }: { post: Post }) {
   if (html === undefined) return <p className="prose" role="status">{zh ? '正在加载正文…' : 'Loading…'}</p>;
   // The build renders Markdown with raw HTML input disabled.
   return <>
-    <div ref={findExamples} className="prose" data-post={post.path} lang="zh-CN" dangerouslySetInnerHTML={{ __html: html }} />
+    <div ref={findExamples} className="prose" data-post={post.path} lang={post.language === 'en' ? 'en' : 'zh-CN'} dangerouslySetInnerHTML={{ __html: html }} />
     {examples.map((target, i) => {
       const code = target.nextElementSibling?.querySelector('code');
       const label = code?.classList.contains('language-prompt')
@@ -66,6 +66,8 @@ export default function Article({ post }: { post: Post }) {
   const { state } = useLocation();
   const back = '/blog/' + (useHydrated() ? state?.blogSearch ?? '' : '');
   const originalDate = post.dateLabel === 'original';
+  const lang = post.language === 'en' ? 'en' : 'zh-CN';
+  const posts = postsByLanguage[language];
   const next = posts.length > 1 ? posts[(posts.indexOf(post) + 1) % posts.length] : undefined;
   const related = relatedProject(post.related);
   return (
@@ -76,8 +78,8 @@ export default function Article({ post }: { post: Post }) {
       </Link>
       <article key={post.path}>
         <header>
-          <h1 lang="zh-CN">{post.title}</h1>
-          {post.subtitle && <p className="subtitle" lang="zh-CN">{post.subtitle}</p>}
+          <h1 lang={lang}>{post.title}</h1>
+          {post.subtitle && <p className="subtitle" lang={lang}>{post.subtitle}</p>}
           <div className="byline">
             <Link className="byline-author" to="/#about" rel="author">Max Liu</Link>
             {post.channel && <span>{post.channel}</span>}
@@ -91,7 +93,7 @@ export default function Article({ post }: { post: Post }) {
               <span className="edition-date">{zh ? '首发' : 'Published'}<ArticleDate date={post.published} originalDate /></span>
             )}
             {post.updated && <span className="edition-date">{zh ? '更新' : 'Updated'}<ArticleDate date={post.updated} /></span>}
-            <span>{post.minutes}{zh ? ' 分钟阅读' : ' min read · 中文'}</span>
+            <span>{post.minutes}{zh ? ' 分钟阅读' : post.language === 'en' ? ' min read' : ' min read · 中文'}</span>
           </div>
           {(post.original || post.syndication) && <div className="reader-sources">
             {post.syndication && (
@@ -110,12 +112,15 @@ export default function Article({ post }: { post: Post }) {
             {post.coverage === 'partial' && <span>{zh ? '部分配图见转载页' : 'Some images only on the source page'}</span>}
           </div>}
         </header>
+        {post.jump && <Link className="answer-link" state={state} lang={lang} to={post.path + '#' + post.jump.id}>
+          <ArrowDownRight size={17} aria-hidden="true" />{post.jump.title}
+        </Link>}
         {post.headings.length > 1 && (
           <details className="post-toc">
             <summary>{zh ? '文章目录' : 'Contents'}<ChevronDown size={16} aria-hidden="true" /></summary>
             <nav aria-label={zh ? '文章目录' : 'Contents'}>
               {post.headings.map(heading => (
-                <Link key={heading.id} to={post.path + '#' + heading.id} state={state} lang="zh-CN">{heading.title}</Link>
+                <Link key={heading.id} to={post.path + '#' + heading.id} state={state} lang={lang}>{heading.title}</Link>
               ))}
             </nav>
           </details>
@@ -134,7 +139,7 @@ export default function Article({ post }: { post: Post }) {
         {next && (
           <Link className="next-article" to={next.path} state={state}>
             <span>{zh ? '继续阅读' : 'Read next'}</span>
-            <span lang="zh-CN">{next.title}<ArrowRight size={21} className="forward-arrow" aria-hidden="true" /></span>
+            <span lang={next.language === 'en' ? 'en' : 'zh-CN'}>{next.title}<ArrowRight size={21} className="forward-arrow" aria-hidden="true" /></span>
           </Link>
         )}
         <div className="footnote">

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { isArticlePath, languagePath, pathLanguage } from '../utils/languagePath';
+import { singleLanguageArticle, languagePath, pathLanguage } from '../utils/languagePath';
 import { useHydrated } from '../utils/useHydrated';
 
 export type Language = 'zh' | 'en';
@@ -29,7 +29,7 @@ function subscribe(onChange: () => void) {
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { pathname, search, hash, state } = useLocation();
   const hydrated = useHydrated();
-  const reader = isArticlePath(pathname);
+  const reader = singleLanguageArticle(pathname);
   const preferred = useSyncExternalStore<Language>(subscribe, () =>
     state?.readerLanguage === 'en' || state?.readerLanguage === 'zh' ? state.readerLanguage : browserLanguage(), () => 'zh');
   const [choice, setChoice] = useState<Language>();

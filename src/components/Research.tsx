@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { research } from '../data/profile';
 import { SectionTitle } from './Marks';
-import { entries } from '../data/writing';
+import { entriesByLanguage } from '../data/writing';
 import Link from './SiteLink';
 
 function Interaction() {
@@ -46,14 +46,15 @@ function Diffusion() {
 }
 
 function ResearchReading({ slug }: { slug: string }) {
-  const zh = useLanguage().language === 'zh';
-  const reading = entries.filter(item => item.related === slug);
+  const { language } = useLanguage();
+  const zh = language === 'zh';
+  const reading = entriesByLanguage[language].filter(item => item.related === slug);
   if (!reading.length) return null;
   const [first] = reading;
   const single = reading.length === 1 && 'path' in first;
   return (
     <Link to={single ? first.path : '/blog/?project=' + slug} title={single ? first.title : undefined}>
-      {single ? (zh ? '相关文章' : 'Essay (中文)') : (zh ? '相关文章' : 'Reading') + ' (' + reading.length + ')'}
+      {single ? (zh ? '相关文章' : first.language === 'en' ? 'Case study' : 'Essay (中文)') : (zh ? '相关文章' : 'Reading') + ' (' + reading.length + ')'}
       <ArrowRight className="forward-arrow" size={14} aria-hidden="true" />
     </Link>
   );

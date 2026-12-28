@@ -151,6 +151,11 @@
 .reader-sources { color: var(--dim); font-size: 14px; margin-block: -22px 34px; gap: 8px 20px; flex-wrap: wrap; }
 .reader-sources a { gap: 4px; color: var(--silver); }
 .reader-sources a:hover { color: var(--fg); }
+.answer-link { display: inline-flex; gap: 8px; align-items: center; color: var(--silver); font-size: 15px; line-height: 1.55; margin: -12px 0 12px; min-height: 40px; }
+.answer-link svg { flex: none; }
+.answer-link:hover { text-decoration: underline; text-underline-offset: .26em; color: var(--fg); }
+.reader h1:lang(en) { line-height: 1.18; }
+.reader .subtitle:lang(en), .prose:lang(en) { letter-spacing: 0; line-height: 1.75; }
 .post-toc { border-block: 1px solid var(--rule); padding-block: 3px; }
 .post-toc summary { width: 100%; justify-content: space-between; color: var(--body); }
 .post-toc nav { display: flex; flex-direction: column; margin-bottom: 12px; }

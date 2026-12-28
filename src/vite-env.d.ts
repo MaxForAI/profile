@@ -15,6 +15,7 @@ declare module 'virtual:posts' {
   export const xNotes: Partial<Record<string, { summary: string; related?: string }>>;
   export const previewOnly: boolean;
   interface PostMetadata {
+    language: 'zh' | 'en';
     title: string;
     subtitle?: string;
     topic?: string;

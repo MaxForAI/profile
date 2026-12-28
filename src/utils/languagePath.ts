@@ -1,4 +1,5 @@
 import type { Language } from '../context/LanguageContext';
+import posts from 'virtual:posts';
 
 export const pathLanguage = (path: string): Language => /^\/en(?:\/|$)/.test(path) ? 'en' : 'zh';
 
@@ -11,11 +12,17 @@ export function isArticlePath(path: string) {
   return /^\/blog\/[^/]+\/$/.test(basePath(path));
 }
 
-// Chinese essays have one URL even when their navigation is displayed in English.
+export const translatedArticles = new Set(posts.filter(post => post.language === 'en').map(post => basePath(post.path)));
+
+// Untranslated essays, including the private archive, have only their original URL.
+export function singleLanguageArticle(path: string) {
+  return isArticlePath(path) && !translatedArticles.has(basePath(path));
+}
+
 export function languagePath(to: string, language: Language) {
   const path = to.split(/[?#]/, 1)[0];
   if (!path.startsWith('/') || path.startsWith('//')) return to;
   const suffix = to.slice(path.length);
-  const prefix = language === 'en' && !isArticlePath(path) ? '/en' : '';
+  const prefix = language === 'en' && !singleLanguageArticle(path) ? '/en' : '';
   return prefix + basePath(path) + suffix;
 }

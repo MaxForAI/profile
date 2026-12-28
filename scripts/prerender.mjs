@@ -58,8 +58,10 @@ try {
   }
   await writeFile(join(output, 'sitemap.xml'), sitemap(catalog));
   await writeFile(join(output, 'llms.txt'), readingList(catalog));
-  const feed = rss(catalog);
-  if (feed) await writeFile(join(output, 'feed.xml'), feed);
+  for (const language of ['zh', 'en']) {
+    const feed = rss(catalog, language);
+    if (feed) await writeFile(join(output, language === 'en' ? 'en' : '', 'feed.xml'), feed);
+  }
 } finally {
   await server.close();
 }

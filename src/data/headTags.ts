@@ -27,6 +27,7 @@ export function headTags(page: PageInfo): PageTag[] {
   meta('og:type', page.type);
   meta('og:url', page.url);
   meta('og:locale', page.language === 'zh-CN' ? 'zh_CN' : 'en_US');
+  if (page.alternate.length) meta('og:locale:alternate', page.language === 'zh-CN' ? 'en_US' : 'zh_CN');
   for (const prefix of ['og:', 'twitter:']) {
     meta(prefix + 'title', page.title);
     meta(prefix + 'description', page.description);

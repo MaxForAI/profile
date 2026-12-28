@@ -13,8 +13,13 @@ const archiveLinks = readArchiveLinks(drafts);
 const xNotes = readXNotes(drafts);
 const projects = ['/project-one/', '/project-two/', '/project-three/', '/project-four/'];
 const work = ['/work/micarun/', '/work/tokenless/', '/work/open3dassets/'];
-const bilingual = ['/', ...projects, ...work, '/blog/'];
-const routes = [...bilingual, ...bilingual.map(path => '/en' + path), ...posts.map(post => post.path)];
+const core = ['/', ...projects, ...work, '/blog/'];
+const enPaths = posts.filter(post => post.language === 'en').map(post => post.path);
+const bilingual = [...core, ...enPaths.map(path => path.slice(3))];
+const routes = [...core, ...core.map(path => '/en' + path), ...posts.map(post => post.path)];
+const editions = prefix => posts.filter(post => prefix
+  ? post.language === 'en' || !enPaths.includes('/en' + post.path)
+  : post.language === 'zh');
 const read = path => readFileSync(join(output, path), 'utf8');
 const pages = new Map(routes.map(path => [path, read(path + 'index.html')]));
 
@@ -100,11 +105,11 @@ for (const [path, html] of pages) {
       for (const project of ['MicaRun', 'Tokenless', 'Open3DAssets', 'iBench', 'Awesome RSI', 'Awesome DLM']) {
         assert.ok(html.includes(project), 'Missing work: ' + project);
       }
-    } else if (projects.includes(path)) {
+    } else if (projects.includes(basePath)) {
       const heading = html.match(/<h1>([^<]+)<\/h1>/)[1];
       assert.ok(title.startsWith(heading));
       assert.match(html, /<h2\b/);
-      assert.ok(pages.get('/').includes('href="' + path + '"'));
+      assert.ok(pages.get(english ? '/en/' : '/').includes('href="' + path + '"'));
     }
     for (const [, source] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       const link = new URL(source, base);
@@ -142,18 +147,28 @@ test('404 and blog discovery files expose only public, canonical pages', () => {
   const site = read('sitemap.xml');
   assert.doesNotMatch(site, /<loc>[^<]*[?#]|404\.html|localhost|127\.0\.0\.1/);
   for (const path of work) assert.ok(list.includes(home + 'en' + path));
-  const visible = posts.filter(post => !post.draft);
-  assert.equal(existsSync(join(output, 'feed.xml')), visible.length > 0);
-  const feed = visible.length ? read('feed.xml') : '';
-  assert.equal(list.includes('](' + home + 'feed.xml)'), !!feed);
-  for (const html of pages.values()) assert.equal(html.includes('type="application/rss+xml"'), !!feed);
-  assert.equal((feed.match(/<item>/g) ?? []).length, visible.length);
-  assert.equal((feed.match(/<pubDate>/g) ?? []).length, visible.filter(post => post.published).length);
-  for (const post of posts) {
-    const link = new URL(post.path, home).href;
-    assert.equal(site.includes('<loc>' + link + '</loc>'), !post.draft);
-    assert.equal(feed.includes('<link>' + link + '</link>'), !post.draft);
-    assert.equal(list.includes('](' + link + ')'), visible.slice(0, 20).includes(post));
+  for (const language of ['zh', 'en']) {
+    const visible = posts.filter(post => !post.draft && post.language === language);
+    const file = language === 'en' ? 'en/feed.xml' : 'feed.xml';
+    assert.equal(existsSync(join(output, file)), visible.length > 0);
+    const feed = visible.length ? read(file) : '';
+    assert.equal(list.includes('](' + home + file + ')'), !!feed);
+    if (feed) {
+      assert.ok(feed.includes('<language>' + (language === 'en' ? 'en' : 'zh-CN') + '</language>'));
+      assert.ok(feed.includes('<atom:link href="' + home + file + '" rel="self"'));
+    }
+    for (const [path, html] of pages) {
+      assert.equal(html.includes('type="application/rss+xml" title="Max Liu · MaxForAI" href="' + home + file + '"'),
+        !!feed && path.startsWith('/en/') === (language === 'en'), path);
+    }
+    assert.equal((feed.match(/<item>/g) ?? []).length, visible.length);
+    assert.equal((feed.match(/<pubDate>/g) ?? []).length, visible.filter(post => post.published).length);
+    for (const post of posts) {
+      const link = new URL(post.path, home).href;
+      assert.equal(site.includes('<loc>' + link + '</loc>'), !post.draft);
+      assert.equal(feed.includes('<link>' + link + '</link>'), visible.includes(post));
+      if (post.language === language) assert.equal(list.includes('](' + link + ')'), visible.slice(0, 20).includes(post));
+    }
   }
 });
 
@@ -230,7 +245,7 @@ test('the archive, research, writing, biography and contact follow the three pro
   for (const path of ['', 'tasks', 'contributors']) assert.ok(research.includes('href="https://ibench.ai/' + path + '"'));
   assert.equal((research.match(/class="research-sketch"/g) ?? []).length, 3);
   assert.equal((research.match(/href="https:\/\/github\.com\/[^"]+#[^"]+"/g) ?? []).length, 4);
-  assert.equal((writing.match(/<time /g) ?? []).length, posts.length ? Math.min(posts.length, 3) : 4);
+  assert.equal((writing.match(/<time /g) ?? []).length, posts.length ? Math.min(editions('').length, 4) : 4);
   assert.match(writing, /href="\/blog\/"/);
   assert.match(writing, /01Founder/);
   assert.match(about, /<details><summary>/);
@@ -274,23 +289,27 @@ test('the blog separates readable posts from the four original X links', () => {
   for (const path of ['/blog/', '/en/blog/']) {
     const blog = pages.get(path);
     assert.match(blog, /rel="author"[^>]*href="\/(?:en\/)?#about"/);
-    assert.equal(blog.includes('href="/feed.xml"'), !drafts && posts.length > 0);
+    const prefix = path === '/en/blog/' ? '/en' : '';
+    assert.equal(blog.includes('href="' + prefix + '/feed.xml"'), !drafts && editions(prefix).length > 0);
+    assert.equal((blog.match(/<time /g) ?? []).length, 4 + editions(prefix).length + archiveLinks.length);
   }
   assert.match(index, /公众号/);
   assert.match(index, /01Founder/);
   assert.match(index, /type="search"/);
   assert.equal((index.match(/href="https:\/\/x\.com\/MaxForAI\/status\/\d+"/g) ?? []).length, 4);
-  assert.equal((index.match(/<time /g) ?? []).length, 4 + posts.length + archiveLinks.length);
   for (const link of archiveLinks) {
     assert.ok(index.includes('href="' + link.syndication.replaceAll('&', '&amp;') + '"'));
     assert.ok(index.includes('dateTime="' + link.date + '"'));
   }
   for (const post of posts) {
     const html = pages.get(post.path);
-    assert.ok(index.includes('href="' + post.path + '"'));
+    const prefix = post.language === 'en' ? '/en' : '';
+    assert.ok(pages.get(prefix + '/blog/').includes('href="' + post.path + '"'));
     assert.match(html, /<meta property="og:type" content="article"/);
     assert.equal(html.includes('content="noindex, nofollow"'), drafts || post.draft);
     const entry = graphOf(html).find(node => node['@type'] === 'BlogPosting');
+    assert.equal(entry.inLanguage, prefix ? 'en' : 'zh-CN');
+    assert.ok(html.includes('data-post="' + post.path + '" lang="' + entry.inLanguage + '"'));
     assert.equal(entry.headline, post.title);
     assert.equal(entry.description, post.summary);
     assert.equal(entry.author['@id'], home + '#author');
@@ -302,13 +321,13 @@ test('the blog separates readable posts from the four original X links', () => {
     assert.deepEqual(entry.citation ?? [], post.citations);
     assert.ok(post.citations.every(link => post.html.includes('href="' + link.replaceAll('&', '&amp;') + '"')));
     if (post.channel) assert.equal(entry.isPartOf[1].name, post.channel);
-    assert.match(html, /rel="author"[^>]*href="\/#about"/);
+    assert.ok(html.includes('rel="author" href="' + prefix + '/#about"'));
     if (post.related) {
       const project = '/work/' + post.related + '/';
       const dest = work.includes(project) ? project : '/#' + post.related;
-      assert.ok(html.includes('href="' + dest + '"'), 'Missing related project');
+      assert.ok(html.includes('href="' + prefix + dest + '"'), 'Missing related project');
       if (work.includes(project)) {
-        const software = graphOf(pages.get(project)).find(node => node['@type'] === 'SoftwareSourceCode');
+        const software = graphOf(pages.get(prefix + project)).find(node => node['@type'] === 'SoftwareSourceCode');
         assert.equal(entry.about['@id'], software['@id']);
         assert.equal(entry.about.codeRepository, software.codeRepository);
       } else {
@@ -318,7 +337,7 @@ test('the blog separates readable posts from the four original X links', () => {
     assert.equal(!!entry.image, !!post.cover);
     if (post.cover) assert.equal(entry.image, new URL(post.cover, home).href);
     if (!post.published) assert.ok(!html.includes('property="article:published_time"'));
-    assert.ok(html.includes('href="/blog/"'));
+    assert.ok(html.includes('href="' + prefix + '/blog/"'));
     assert.ok(html.includes(post.html));
     assert.equal(html.includes('class="draft-label"'), post.draft && !post.syndication);
     if (post.syndication) {
@@ -343,12 +362,12 @@ test('the blog separates readable posts from the four original X links', () => {
 test('each summary stays with its own article and project in both blog languages', () => {
   const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
-  const metadata = [
-    ...posts.map(post => ({ ...post, url: post.path })),
-    ...archiveLinks.map(link => ({ ...link, url: link.syndication })),
-    ...Object.entries(xNotes).map(([url, note]) => ({ ...note, url })),
-  ];
   for (const prefix of ['', '/en']) {
+    const metadata = [
+      ...editions(prefix).map(post => ({ ...post, url: post.path })),
+      ...archiveLinks.map(link => ({ ...link, url: link.syndication })),
+      ...Object.entries(xNotes).map(([url, note]) => ({ ...note, url })),
+    ];
     const index = pages.get(prefix + '/blog/');
     const rows = index.split('<li>').slice(1).map(row => row.split('</li>')[0]);
     for (const { url, summary, related, jump } of metadata) {
@@ -406,6 +425,87 @@ test('each practical guide points to an answer and preserves its original public
   }
 });
 
+test('English guides have the matching evidence, language, anchors and independent first-publication dates', () => {
+  const cases = [
+    ['claude-code-css-tokens', /reduce Claude Code token usage/i, ['1,017,642', '403,995', '473,354', '407,603', '613,647', '53.5%', '60.3%', '10.8%', 'TOKENLESS_MODE=off']],
+    ['mac-local-model-sharing', /share.*MLX.*Mac/i, ['1,296.4', '649.9', '49.9%', '0 workers', '23.53', '23.95', 'v0.19.0']],
+    ['codex-animated-glb', /GLB animation.*Three\.js/i, ['151,488', 'Swimming_Normal', 'AnimationMixer', 'mixer.update(dt)', 'three@0.170.0']],
+    ['verify-ai-coding-devin', /test AI-generated code/i, ['2024', 'PUBLIC_PAGE_URL', 'browser.newContext', 'visitor.close()', 'language-prompt']],
+  ];
+  for (const [slug, title, facts] of cases) {
+    const path = '/blog/' + slug + '/';
+    const zh = posts.find(post => post.path === path);
+    const en = posts.find(post => post.path === '/en' + path);
+    assert.ok(zh && en && !zh.draft && !en.draft);
+    assert.match(en.title, title);
+    assert.equal(en.published, '2026-12-29');
+    assert.ok(en.citations.length > 0);
+    assert.doesNotMatch(en.html.replace(/<[^>]+>/g, ''), /[\p{Script=Han}]/u);
+    assert.deepEqual(en.headings.map(item => item.id), zh.headings.map(item => item.id));
+    for (const post of [zh, en]) {
+      const english = post === en;
+      const prefix = english ? '/en' : '';
+      const root = home + (english ? 'en/' : '');
+      const html = pages.get(post.path);
+      const entity = graphOf(html).find(item => item['@type'] === 'BlogPosting');
+      const counterpart = english ? zh : en;
+      const url = new URL(post.path, home).href;
+      assert.equal(entity.isPartOf['@id'], root + 'blog/#main');
+      assert.equal(entity[english ? 'translationOfWork' : 'workTranslation']['@id'], new URL(counterpart.path, home).href + '#main');
+      assert.equal(graphOf(html).find(item => item['@type'] === 'BreadcrumbList').itemListElement[1].item, root + 'blog/');
+      assert.ok(html.includes('class="answer-link"') && html.includes('href="' + post.path + '#' + post.jump.id + '"'));
+      assert.ok(html.includes('property="og:image:alt" content="' + escapeXml(post.coverAlt) + '"'));
+      assert.ok(read('sitemap.xml').includes(url + '</loc><lastmod>' + (post.updated ?? post.published) + '</lastmod>'));
+      assert.ok(read(prefix + '/feed.xml').includes('<title>' + escapeXml(post.title) + '</title>'));
+      const index = pages.get(prefix + '/blog/');
+      const blog = graphOf(index).find(item => item['@type'] === 'Blog');
+      assert.ok(blog.blogPost.some(item => item['@id'] === url + '#main'));
+      assert.ok(!index.includes('href="' + counterpart.path + '"'));
+      for (const token of facts) assert.ok(post.html.includes(token), post.path + ' missing ' + token);
+      if (post.related !== 'ibench') {
+        const workPage = pages.get(prefix + '/work/' + post.related + '/');
+        assert.ok(workPage.includes('href="' + post.path + '#' + post.jump.id + '"'));
+      }
+      for (const [, href] of post.html.matchAll(/href="(\/[^"]*)"/g)) {
+        assert.equal(href.startsWith('/en/'), english, 'Wrong language in ' + href);
+      }
+    }
+  }
+});
+
+test('public pages have unique descriptions, titles and a short path from the home page', () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const [path, html] of pages) {
+    if (posts.some(post => post.draft && post.path === path)) continue;
+    const title = html.match(/<title>(.+?)<\/title>/)[1];
+    const description = html.match(/<meta name="description" content="([^"]+)"/)[1];
+    assert.ok(!titles.has(title) && !descriptions.has(description), path);
+    titles.add(title);
+    descriptions.add(description);
+    const root = path.startsWith('/en/') ? '/en/' : '/';
+    const isPost = posts.some(post => post.path === path);
+    const source = pages.get(root + (isPost ? 'blog/' : ''));
+    if (path !== root) assert.ok(source.includes('href="' + path + '"'), 'Missing link to ' + path);
+    assert.doesNotMatch(html, /(?:content|href)="[^"]*(?:127\.0\.0\.1|localhost):\d+\/[^"]*"/);
+  }
+});
+
+test('archived projects explain the screenshots and link related pages in the same language', () => {
+  for (const prefix of ['', '/en']) {
+    for (const path of projects) {
+      const html = pages.get(prefix + path);
+      assert.match(html, /class="case-cover"[^>]*><img [^>]*alt="[^"]{15,}"/);
+      assert.ok(html.includes('class="next-article" href="' + prefix + '/'));
+      assert.ok((html.match(/<h2 id=/g) ?? []).length >= 2);
+      assert.doesNotMatch(html, /GDPR|App Store Rating|精准分析|革命|Recognition Accuracy/);
+    }
+    const label = pages.get(prefix + '/project-four/');
+    assert.match(label, prefix ? /oolong tea/i : /乌龙茶/);
+    assert.match(label, prefix ? /allergen statement/ : /过敏原声明/);
+  }
+});
+
 test('work pages include bilingual setup links, the same example commands and a dated sitemap entry', () => {
   const map = read('sitemap.xml');
   for (const path of work) {
@@ -437,7 +537,7 @@ test('full-text search contains exactly the readable articles in this build', ()
 
 test('normal builds never bundle draft routes, titles or article text', { skip: drafts }, () => {
   const scripts = readdirSync(join(output, 'assets')).filter(name => name.endsWith('.js'));
-  const documents = [...pages.values(), read('404.html'), read('sitemap.xml'), read('llms.txt'),
+  const documents = [...pages.values(), read('404.html'), read('sitemap.xml'), read('llms.txt'), read('en/feed.xml'),
     existsSync(join(output, 'feed.xml')) ? read('feed.xml') : '', ...scripts.map(name => read(join('assets', name))),
     posts.length ? read('blog/search.json') : ''].join('\n');
   assert.ok(!existsSync(join(output, 'images/01founder')));

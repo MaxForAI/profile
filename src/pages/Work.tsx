@@ -5,14 +5,15 @@ import CopyButton from '../components/CopyButton';
 import { useLanguage } from '../context/LanguageContext';
 import { featuredWork, type FeaturedWork } from '../data/work';
 import { assetPath } from '../utils/assetPath';
-import { entries } from '../data/writing';
+import { entriesByLanguage } from '../data/writing';
 
 export default function Work({ project }: { project: FeaturedWork }) {
   const { language } = useLanguage();
   const zh = language === 'zh';
   const { detail, repo, slug, path, title } = project;
   const next = featuredWork[(featuredWork.indexOf(project) + 1) % featuredWork.length];
-  const reading = entries.filter(item => item.related === slug);
+  const reading = entriesByLanguage[language].filter(item => item.related === slug);
+  const guide = reading.find(item => 'path' in item && item.jump && !item.draft);
   return (
     <main id="content" className={'work-detail ' + slug}>
       <div className="work-lead">
@@ -43,6 +44,11 @@ export default function Work({ project }: { project: FeaturedWork }) {
             <section key={section.id} aria-labelledby={section.id}>
               <h2 id={section.id}><Link to={path + '#' + section.id}>{section.title[language]}</Link></h2>
               <p>{section.text[language]}</p>
+              {section.id === detail.guideSection && guide && 'path' in guide && guide.jump && (
+                <Link className="text-link setup-link" to={guide.path + '#' + guide.jump.id}>
+                  {guide.jump.title}<ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              )}
               {section.command && (
                 <>
                   <a className="text-link setup-link" href={repo + detail.setup.href[language]} target="_blank" rel="noopener noreferrer">
@@ -69,8 +75,8 @@ export default function Work({ project }: { project: FeaturedWork }) {
           </section>
           {reading.slice(0, 3).map(post => 'path' in post ? (
             <Link className="next-article" to={post.path} key={post.path}>
-              <span>{zh ? '延伸阅读' : 'Further reading · 中文'}</span>
-              <span lang="zh-CN">{post.title}<ArrowRight size={21} className="forward-arrow" aria-hidden="true" /></span>
+              <span>{zh ? '延伸阅读' : post.language === 'en' ? 'Further reading' : 'Further reading · 中文'}</span>
+              <span lang={post.language === 'en' ? 'en' : 'zh-CN'}>{post.title}<ArrowRight size={21} className="forward-arrow" aria-hidden="true" /></span>
             </Link>
           ) : (
             <a className="next-article" key={'href' in post ? post.href : post.syndication}

@@ -13,9 +13,11 @@ markdown.renderer.rules.fence = (tokens, index, ...rest) => {
   return '<div class="code-sample"><div class="code-tools">' + label + '</div>' + code + '</div>\n';
 };
 const publicFolder = 'posts';
+const englishFolder = join(publicFolder, 'en');
+const publishedFolders = [publicFolder, englishFolder];
 const draftFolder = 'drafts.local';
 const archive = '01founder.local';
-const localFolders = [publicFolder, draftFolder, join(archive, 'posts')];
+const localFolders = [...publishedFolders, draftFolder, join(archive, 'posts')];
 const mediaPrefix = '/images/01founder/';
 const mediaTypes = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
 
@@ -74,7 +76,7 @@ export function archiveImages(root = 'content') {
   return images;
 }
 
-export function parsePost(filename, source, draft, images) {
+export function parsePost(filename, source, draft, images, language = 'zh') {
   const match = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/.exec(filename);
   const fail = message => { throw new Error(filename + ': ' + message); };
   if (!match) fail('Use YYYY-MM-DD-slug.md');
@@ -119,7 +121,7 @@ export function parsePost(filename, source, draft, images) {
   const title = heading[1].trim();
   const body = content.slice(heading[0].length).trim();
   if (!body || !title) fail('Empty article');
-  const path = '/blog/' + slug + '/';
+  const path = (language === 'en' ? '/en' : '') + '/blog/' + slug + '/';
   const tokens = markdown.parse(body, {});
   const headings = [];
   const citations = new Set();
@@ -168,28 +170,35 @@ export function parsePost(filename, source, draft, images) {
   const words = tokens.filter(t => t.type === 'inline').flatMap(t => t.children)
     .filter(t => t.type === 'text' || t.type === 'code_inline')
     .flatMap(t => t.content.match(/[\p{Script=Han}]|[\p{Script=Latin}\d]+/gu) ?? []);
-  const minutes = Math.max(1, Math.ceil(words.length / 400));
+  const minutes = Math.max(1, Math.ceil(words.length / (language === 'en' ? 220 : 400)));
   const html = markdown.renderer.render(tokens, markdown.options, {});
   const first = tokens[0]?.type === 'paragraph_open' && tokens[1]?.children?.[0];
   const firstImage = first?.type === 'image' ? first.attrGet('src') : undefined;
   const cover = fields.cover || (images?.has(firstImage) ? firstImage : undefined);
   const listedDate = fields.syndication ? date : published ?? date;
-  return { ...fields, title, summary, date: listedDate, published, cover, path, draft, minutes, headings, jump,
+  return { ...fields, language, title, summary, date: listedDate, published, cover, path, draft, minutes, headings, jump,
     citations: [...citations], html };
 }
 
 export function readPosts(includeDrafts = false, contentRoot = 'content') {
   const posts = [];
-  for (const folder of includeDrafts ? localFolders : [publicFolder]) {
+  for (const folder of includeDrafts ? localFolders : publishedFolders) {
     const directory = join(contentRoot, folder);
     if (!existsSync(directory)) continue;
     const images = folder === join(archive, 'posts') ? archiveImages(contentRoot) : undefined;
     for (const name of readdirSync(directory).filter(file => file.endsWith('.md'))) {
-      const post = parsePost(name, readFileSync(join(directory, name), 'utf8'), folder !== publicFolder, images);
+      const post = parsePost(name, readFileSync(join(directory, name), 'utf8'), !publishedFolders.includes(folder),
+        images, folder === englishFolder ? 'en' : 'zh');
       if (images && (!post.syndication || !post.channel)) throw new Error('Missing attribution: ' + name);
       if (posts.some(other => other.path === post.path)) throw new Error('Duplicate blog URL: ' + post.path);
       posts.push(post);
     }
+  }
+  // Only publish paired editions. Section numbers double as bookmarks on language switches.
+  for (const edition of posts.filter(item => item.language === 'en')) {
+    const original = posts.find(item => !item.draft && '/en' + item.path === edition.path);
+    if (!original || original.related !== edition.related || original.headings.length !== edition.headings.length
+      || original.jump?.id !== edition.jump?.id) throw new Error('Mismatched translation: ' + edition.path);
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
 }
@@ -233,7 +242,7 @@ export function blogPlugin(includeDrafts) {
       if (options?.ssr) return links + 'export default ' + JSON.stringify(posts);
       bodies.clear();
       const entries = posts.map(({ html, ...meta }) => {
-        const name = 'virtual:post-' + meta.path.split('/')[2];
+        const name = 'virtual:post-' + meta.language + '-' + meta.path.split('/').at(-2);
         bodies.set('\0' + name, html);
         return '{ ...' + JSON.stringify(meta) + ', load: () => import(' + JSON.stringify(name) + ') }';
       });

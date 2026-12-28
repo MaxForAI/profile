@@ -1,20 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { useOutlet, useSearchParams } from 'react-router-dom';
-import posts, { previewOnly } from 'virtual:posts';
+import { previewOnly } from 'virtual:posts';
 import Link from '../components/SiteLink';
 import { useLanguage } from '../context/LanguageContext';
 import { ArticleList, Publications } from '../components/Writing';
 import { profile } from '../data/profile';
-import { entries, projectsWithReading, relatedProject, type Entry } from '../data/writing';
+import { entriesByLanguage, postsByLanguage, projectsWithReading, relatedProject, type Entry } from '../data/writing';
 import { useHydrated } from '../utils/useHydrated';
 
-const years = [...new Set(entries.map(item => item.date.slice(0, 4)))];
-const topicOf = (item: Entry) => 'href' in item
-  ? (item.topic.zh.startsWith('开源') ? '开发与开源' : '模型与研究') : item.topic;
-const topics = [...new Set(entries.map(topicOf).filter((topic): topic is string => !!topic))];
 const sourceOf = (item: Entry) => 'href' in item ? 'x' : item.channel === profile.publication ? 'wechat' : 'onsite';
-const sources = new Set(entries.map(sourceOf));
+const sources = new Set(entriesByLanguage.zh.map(sourceOf));
 const channels = ['all', 'wechat', 'onsite', 'x'] as const;
 type Channel = (typeof channels)[number];
 const channelParam = (channel: Channel) => channel === 'wechat' ? profile.publication : channel;
@@ -53,7 +49,14 @@ function Selector({ label, options, value, onChange, children }: {
 }
 
 export default function Blog() {
-  const zh = useLanguage().language === 'zh';
+  const { language } = useLanguage();
+  const zh = language === 'zh';
+  const entries = entriesByLanguage[language];
+  const posts = postsByLanguage[language];
+  const years = [...new Set(entries.map(item => item.date.slice(0, 4)))];
+  const topicOf = (item: Entry) => 'href' in item
+    ? (item.topic.zh.startsWith('开源') ? (zh ? '开发与开源' : 'Open source') : (zh ? '模型与研究' : 'AI research')) : item.topic;
+  const topics = [...new Set(entries.map(topicOf).filter((topic): topic is string => !!topic))];
   const [keyword, setKeyword] = useState('');
   // Static HTML represents the complete list. Apply the URL filter after hydration.
   const hydrated = useHydrated();
@@ -70,7 +73,8 @@ export default function Blog() {
     setParams(next, { replace: true });
   };
   const [year, setYear] = useState('');
-  const [topic, setTopic] = useState('');
+  const [chosenTopic, setTopic] = useState('');
+  const topic = topics.includes(chosenTopic) ? chosenTopic : '';
   const selectTopic = (value: string) => {
     const slug = value.startsWith('project:') ? value.slice(8) : '';
     setTopic(slug ? '' : value);
@@ -128,11 +132,11 @@ export default function Blog() {
       </div>
       <div className="blog-intro">
         <p>{zh ? (
-          <>我是 <Link to="/#about" rel="author">Max Liu</Link>，GitHub 上的 <a href={profile.github}>MaxForAI</a>。我在公众号 {profile.publication} 写 AI 产品实测。这里放我做 AI 编程工具、在 Mac 上跑本地模型时用过的代码和测过的数据。</>
+          <>我是 <Link to="/#about" rel="author">Max Liu</Link>，在 <a href={profile.github}>GitHub</a> 做开源工具，在公众号 {profile.publication} 写 AI 产品实测。这里可以找到 Claude Code 的用量对照、Mac 本地模型的内存测试，以及能直接运行的 Three.js 示例。</>
         ) : (
-          <>I’m <Link to="/#about" rel="author">Max Liu</Link>, or <a href={profile.github}>MaxForAI</a> on GitHub. I review AI products on {profile.publication}. Here I share code and measurements from building AI coding tools and running local models on my Mac. I write in Chinese.</>
+          <>I’m <Link to="/#about" rel="author">Max Liu</Link>. I build <a href={profile.github}>open-source tools</a> and write about AI products on {profile.publication}. These guides include my Claude Code token counts, Mac memory tests and a working Three.js example.</>
         )}</p>
-        {!previewOnly && posts.length > 0 && <a className="feed-link" href="/feed.xml" type="application/rss+xml">
+        {!previewOnly && posts.some(post => post.language === language) && <a className="feed-link" href={zh ? '/feed.xml' : '/en/feed.xml'} type="application/rss+xml">
           {zh ? '订阅 RSS' : 'RSS feed'}
         </a>}
       </div>
@@ -172,7 +176,7 @@ export default function Blog() {
       </div>
       <div className="blog-index">
         <div className="sr-only" role="status">
-          {visible.length}{zh ? ' 篇文章' : ' articles'}
+          {visible.length}{zh ? ' 篇文章' : visible.length === 1 ? ' article' : ' articles'}
         </div>
         {wechat.length > 0 && (
           <p className="archive-note">

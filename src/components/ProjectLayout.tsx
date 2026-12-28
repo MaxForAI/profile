@@ -6,13 +6,13 @@ import type { ProjectContent } from '../data/projectContent';
 import { projectPages } from '../data/pageMetadata';
 import { assetPath } from '../utils/assetPath';
 
-interface ProjectLayoutProps extends Pick<ProjectContent, 'title' | 'description' | 'projectNumber'> {
+interface ProjectLayoutProps extends Pick<ProjectContent, 'title' | 'description' | 'projectNumber' | 'imageAlt'> {
   children: ReactNode;
 }
 
 const dimensions = [804, 717, 2162, 1600];
 
-export default function ProjectLayout({ children, title, description, projectNumber }: ProjectLayoutProps) {
+export default function ProjectLayout({ children, title, description, projectNumber, imageAlt }: ProjectLayoutProps) {
   const { language } = useLanguage();
   const zh = language === 'zh';
   const archive = Object.entries(projectPages);
@@ -25,7 +25,7 @@ export default function ProjectLayout({ children, title, description, projectNum
       <p className="case-description">{description[language]}</p>
       <a className="case-cover" href={assetPath('images/projects/project' + projectNumber + '.jpg')} rel="noopener noreferrer" target="_blank">
         <img src={assetPath('images/projects/project' + projectNumber + '.webp')} width="1200" height={dimensions[projectNumber - 1]}
-          alt={(zh ? '查看原图 · ' : 'View full image · ') + title[language]} />
+          alt={(zh ? '查看原图 · ' : 'View full image · ') + imageAlt[language]} />
       </a>
       <div className="case-content">{children}</div>
       <nav className="case-links" aria-label={zh ? '浏览其他项目' : 'Browse other projects'}>

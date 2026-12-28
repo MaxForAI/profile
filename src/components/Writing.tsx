@@ -2,9 +2,8 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SiWechat, SiX } from 'react-icons/si';
 import { useLocation } from 'react-router-dom';
 import Link from './SiteLink';
-import posts from 'virtual:posts';
 import { articles, profile } from '../data/profile';
-import { relatedProject, type Entry } from '../data/writing';
+import { postsByLanguage, relatedProject, type Entry } from '../data/writing';
 import { useLanguage } from '../context/LanguageContext';
 import { SectionTitle } from './Marks';
 import CopyButton from './CopyButton';
@@ -69,6 +68,7 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
         );
         const local = 'path' in item;
         const x = 'href' in item;
+        const lang = local && item.language === 'en' ? 'en' : 'zh-CN';
         const jump = excerpts && local && item.jump;
         const summary = excerpts && (local ? snippets[item.path] ?? item.summary : item.summary);
         const content = (
@@ -82,9 +82,9 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
               <ArticleDate date={item.date} reprint={!!item.syndication} originalDate={local && item.dateLabel === 'original'}
                 draft={local && item.draft} topic={excerpts ? item.topic : undefined} />
             )}
-            <span className="article-entry" lang={x ? undefined : 'zh-CN'}>
+            <span className="article-entry" lang={x ? undefined : lang}>
               <span className="entry-title"><Match text={x ? item[language] : item.title} query={query} /></span>
-              {summary && <span className="entry-summary" lang="zh-CN">
+              {summary && <span className="entry-summary" lang={lang}>
                 {x && <span className="entry-source">导读 · </span>}
                 {!x && !local && <span className="entry-source">{item.sourceName}转载 · </span>}
                 <Match text={summary} query={query} />
@@ -94,7 +94,7 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
               </span>}
             </span>
             <span className="article-topic">
-              {local ? item.minutes + (zh ? ' 分钟阅读' : ' min · 中文') : x ? item.topic[language] : (zh ? '外部链接' : 'External')}
+              {local ? item.minutes + (zh ? ' 分钟阅读' : item.language === 'en' ? ' min read' : ' min · 中文') : x ? item.topic[language] : (zh ? '外部链接' : 'External')}
             </span>
             {local ? <ArrowRight className="forward-arrow" size={21} aria-hidden="true" />
               : <ArrowUpRight className="out-arrow" size={21} aria-hidden="true" />}
@@ -109,7 +109,7 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
               <div className="entry-links">
                 {jump && <Link className="entry-jump" to={item.path + '#' + jump.id} state={returnFilter}>
                   <ArrowDownRight size={15} aria-hidden="true" />
-                  <span lang="zh-CN"><Match text={jump.title} query={query} /></span>
+                  <span lang={lang}><Match text={jump.title} query={query} /></span>
                 </Link>}
                 {related}
               </div>
@@ -122,7 +122,9 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
 }
 
 export default function Writing() {
-  const zh = useLanguage().language === 'zh';
+  const { language } = useLanguage();
+  const zh = language === 'zh';
+  const posts = postsByLanguage[language];
   return (
     <section className="wrap block-section" id="writing" aria-labelledby="writing-heading">
       <div className="section-heading">
@@ -131,7 +133,7 @@ export default function Writing() {
           {zh ? '全部文章' : 'All articles'}<ArrowRight size={18} aria-hidden="true" />
         </Link>
       </div>
-      <ArticleList items={posts.length ? posts.slice(0, 3) : articles.slice(0, 4)} />
+      <ArticleList items={posts.length ? posts.slice(0, 4) : articles.slice(0, 4)} />
       <Publications />
     </section>
   );
