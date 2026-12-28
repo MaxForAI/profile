@@ -2,6 +2,7 @@ import posts, { previewOnly } from 'virtual:posts';
 import { projectContents, type ProjectContent } from './projectContent';
 import { profile, research } from './profile';
 import { featuredWork } from './work';
+import { calculatorName, calculatorPath, calculatorSummary, guide } from './calculator';
 import { relatedProject } from './writing';
 import { basePath, languagePath, pathLanguage, translatedArticles } from '../utils/languagePath';
 
@@ -12,7 +13,8 @@ export const projectPages: Record<string, ProjectContent> = {
   '/project-three/': projectContents.projectThree,
   '/project-four/': projectContents.projectFour,
 };
-export const sitePaths = ['/', ...featuredWork.map(work => work.path), ...Object.keys(projectPages), '/blog/'];
+export const sitePaths = ['/', ...featuredWork.map(work => work.path), ...Object.keys(projectPages), '/blog/',
+  ...(guide ? [calculatorPath] : [])];
 export const bilingualPaths = [...sitePaths, ...translatedArticles];
 export const publicPosts = posts.filter(post => !post.draft);
 const authorUrl = origin + '/';
@@ -54,11 +56,14 @@ export function pageMetadata(pathname: string) {
   const subject = relatedProject(post?.related);
   const homePage = path === '/';
   const blog = path === '/blog/';
+  const calculator = guide && path === calculatorPath;
   const bilingual = bilingualPaths.includes(path);
   const found = Boolean(bilingual || post);
-  const image = origin + (post?.cover ?? (project ? '/images/projects/project' + project.projectNumber + '.jpg'
+  const image = origin + (post?.cover ?? (calculator ? '/images/frames/tokenless.webp'
+    : project ? '/images/projects/project' + project.projectNumber + '.jpg'
     : work ? '/images/frames/' + work.slug + '.webp' : '/images/work-index.png'));
   const name = homePage ? 'Max Liu'
+    : calculator ? calculatorName[locale]
     : blog ? (zh ? '博客' : 'Blog')
     : work?.title ?? project?.title[locale] ?? post?.title ?? '404';
   const title = homePage
@@ -71,8 +76,9 @@ export function pageMetadata(pathname: string) {
       : 'Max Liu’s open-source tools and experiments. Share MLX models on Mac, reduce Claude Code token usage and find animated GLB models for Three.js.')
     : blog ? (zh ? 'Claude Code 怎么省 Token？两个 Mac 应用怎么共享本地模型？Max Liu 在这里分享实测数据、Three.js 播放 GLB 动画的代码和验收 AI 生成代码的提示词。'
       : 'Hands-on guides by Max Liu. Reduce Claude Code token usage, share an MLX model on Mac, play GLB animations in Three.js and test AI-generated code.')
+    : calculator ? calculatorSummary[locale]
     : work?.detail.purpose[locale] ?? project?.description[locale] ?? post?.summary ?? (zh ? '页面不存在' : 'Page not found');
-  const crumbs = homePage ? undefined : breadcrumb(url, name, home, post ? blogUrl : undefined);
+  const crumbs = homePage ? undefined : breadcrumb(url, name, home, post || calculator ? blogUrl : undefined);
   const pageId = url + '#page';
   const page = {
     '@type': homePage ? 'ProfilePage' : blog ? 'CollectionPage' : 'WebPage',
@@ -110,6 +116,12 @@ export function pageMetadata(pathname: string) {
     isBasedOn: post.syndication ? { '@type': 'CreativeWork', url: post.syndication, name: post.title,
       isPartOf: { '@type': 'WebSite', name: post.sourceName } } : undefined,
     sameAs: post.original,
+  } : calculator ? {
+    '@type': 'WebApplication', '@id': url + '#main', name, description, url, inLanguage: language,
+    ...(zh ? { workTranslation: reference(origin + '/en' + path + '#main') }
+      : { translationOfWork: reference(origin + path + '#main') }),
+    applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', isAccessibleForFree: true,
+    author: reference(authorId), mainEntityOfPage: reference(pageId),
   } : blog ? {
     '@type': 'Blog', '@id': url + '#main', name: title, url, description, author: reference(authorId), inLanguage: language,
     ...(visible.length && { blogPost: visible.map(item => reference(origin + item.path + '#main')) }),
@@ -124,7 +136,7 @@ export function pageMetadata(pathname: string) {
       { citation: project.sections.flatMap(section => section.source ? [section.source.href[locale]] : []) }),
   } : undefined;
   return {
-    url: found ? url : undefined, title, description, language, image, imageAlt: post?.coverAlt ?? project?.imageAlt[locale]
+    url: found ? url : undefined, title, description, language, image, imageAlt: calculator ? name : post?.coverAlt ?? project?.imageAlt[locale]
       ?? (work ? work.title + ' · ' + work.detail.category[locale] : 'MaxForAI · MicaRun, Tokenless, Open3DAssets'),
     type: post ? 'article' : 'website', robots: !found || post?.draft || previewOnly
       ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',

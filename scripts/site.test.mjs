@@ -4,6 +4,8 @@ import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePost, readArchiveLinks, readPosts, readXNotes } from './blog.mjs';
 import { escapeXml, readingList, rss, sitemap } from './discovery.mjs';
+import { example, readUsage } from '../src/data/claudePricing.ts';
+import './claude-pricing.test.mjs';
 
 const home = 'https://maxforai.com/';
 const drafts = process.argv.includes('--drafts');
@@ -13,7 +15,9 @@ const archiveLinks = readArchiveLinks(drafts);
 const xNotes = readXNotes(drafts);
 const projects = ['/project-one/', '/project-two/', '/project-three/', '/project-four/'];
 const work = ['/work/micarun/', '/work/tokenless/', '/work/open3dassets/'];
-const core = ['/', ...projects, ...work, '/blog/'];
+const calculator = '/tools/claude-code-cost/';
+const costGuide = posts.find(post => post.tool === 'claude-code-cost' && post.language === 'zh');
+const core = ['/', ...projects, ...work, '/blog/', ...(costGuide ? [calculator] : [])];
 const enPaths = posts.filter(post => post.language === 'en').map(post => post.path);
 const bilingual = [...core, ...enPaths.map(path => path.slice(3))];
 const routes = [...core, ...core.map(path => '/en' + path), ...posts.map(post => post.path)];
@@ -125,11 +129,60 @@ for (const [path, html] of pages) {
   });
 }
 
+test('the bilingual Claude Code series and tool agree on local links, cover images and numbers', () => {
+  if (!costGuide) {
+    for (const prefix of ['', '/en']) {
+      assert.ok(!existsSync(join(output, prefix + calculator)));
+      assert.ok(!pages.get(prefix + '/blog/').includes(calculator));
+    }
+    return;
+  }
+  for (const prefix of ['', '/en']) {
+    const path = prefix + calculator;
+    const tool = pages.get(path);
+    const app = graphOf(tool).find(item => item['@type'] === 'WebApplication');
+    assert.ok(app.isAccessibleForFree);
+    assert.equal(app[prefix ? 'translationOfWork' : 'workTranslation']['@id'],
+      new URL((prefix ? '' : '/en') + calculator, home).href + '#main');
+    assert.ok(tool.includes('$1.5245') && tool.includes('1,000,466') && tool.includes('id="sample"'));
+    assert.equal((tool.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].match(/<tr>/g) || []).length, 22);
+    assert.ok(tool.includes(prefix ? 'Price response 19' : '复算第 19 条响应'));
+    assert.ok(tool.includes('$5.492') && tool.includes('$3.9674'));
+    for (const entry of ['/', '/blog/', '/work/tokenless/', '/blog/claude-code-css-tokens/']) {
+      assert.ok(pages.get(prefix + entry).includes('href="' + path + '"'), entry);
+    }
+    for (const slug of ['84-requests', 'compact-vs-clear', 'cache-cost']) {
+      const url = prefix + '/blog/claude-code-' + slug + '/';
+      const post = posts.find(item => item.path === url);
+      assert.equal(post?.draft, costGuide.draft);
+      assert.equal(post.related, 'tokenless');
+      assert.equal(post.jump.id, 'section-2');
+      assert.ok(post.coverAlt && post.html.includes('src="' + post.cover + '"'));
+      const file = readFileSync(join(output, post.cover));
+      assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [1280, 720]);
+      assert.ok(pages.get(url).includes('href="' + path + '"'));
+      assert.ok(tool.includes('href="' + url + '"'));
+      for (const [, href] of post.html.matchAll(/href="(\/[^"]*)"/g)) {
+        assert.equal(href.startsWith('/en/'), !!prefix, href);
+      }
+      if (slug === 'cache-cost') {
+        const code = post.html.match(/<code class="language-json">([\s\S]*?)<\/code>/)[1];
+        assert.deepEqual(readUsage(code.replaceAll('&quot;', '"')).usage, example);
+        assert.ok(post.html.includes('1.52451775') && post.html.includes('5.49195'));
+        assert.ok(post.html.includes('href="' + path + '#sample"'));
+      } else {
+        assert.ok(post.html.includes('language-prompt'));
+      }
+    }
+  }
+});
+
 test('CNAME, sitemap, robots, social profiles and app icons match the site', () => {
   assert.equal(read('CNAME').trim(), new URL(home).hostname);
   assert.ok(read('robots.txt').includes(home + 'sitemap.xml'));
   const sites = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  const published = routes.filter(path => !posts.some(post => post.path === path && post.draft));
+  const published = routes.filter(path => !(costGuide?.draft && path.endsWith(calculator))
+    && !posts.some(post => post.path === path && post.draft));
   assert.deepEqual(sites.sort(), published.map(path => new URL(path, home).href).sort());
   const html = pages.get('/');
   const data = graphOf(html).find(node => node['@type'] === 'Person');
@@ -549,6 +602,14 @@ test('normal builds never bundle draft routes, titles or article text', { skip: 
   }
   for (const note of Object.values(readXNotes(true))) assert.ok(!documents.includes(note.summary));
   for (const post of readPosts(true).filter(post => post.draft)) {
+    if (post.tool) {
+      assert.ok(!documents.includes(calculator));
+      assert.ok(!documents.includes('Claude Code Token 费用计算器'));
+      assert.ok(!documents.includes('ephemeral_1h_input_tokens'));
+    }
+    if (post.cover && !existsSync(join('public', post.cover))) {
+      assert.ok(!existsSync(join(output, post.cover)), post.cover);
+    }
     assert.ok(!documents.includes(post.path), 'Unexpected draft path');
     assert.ok(!documents.includes(post.title), 'Unexpected draft title');
     assert.ok(!documents.includes(post.summary), 'Unexpected draft summary');

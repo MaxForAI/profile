@@ -3,14 +3,15 @@ import { StaticRouter } from 'react-router-dom';
 import App from './App';
 import { sitePaths, projectPages, origin, pageMetadata, publicPosts } from './data/pageMetadata';
 import { headTags } from './data/headTags';
-import { languagePath } from './utils/languagePath';
+import { basePath, languagePath } from './utils/languagePath';
 import { featuredWork } from './data/work';
 import { research } from './data/profile';
+import { calculatorPath, guide } from './data/calculator';
 import posts from 'virtual:posts';
 
 const translated = [...sitePaths, ...sitePaths.map(path => languagePath(path, 'en'))];
 export const paths = [...translated, ...posts.map(post => post.path)];
-// These four indexes changed when we added the fourth guide and published the English editions.
+// Drafts stay out of all public discovery files, including in preview builds.
 const collections = Object.fromEntries(['/', '/en/', '/blog/', '/en/blog/'].map(path => {
   const language = path.startsWith('/en/') ? 'en' : 'zh';
   const dates = publicPosts.filter(post => post.language === language)
@@ -19,7 +20,7 @@ const collections = Object.fromEntries(['/', '/en/', '/blog/', '/en/blog/'].map(
 }));
 export const catalog = {
   origin,
-  paths: translated,
+  paths: translated.filter(path => !guide?.draft || basePath(path) !== calculatorPath),
   collections,
   projects: Object.entries(projectPages).map(([path, project]) => ({
     path, updated: project.updated, title: project.title, description: project.description,

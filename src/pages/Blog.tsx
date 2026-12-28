@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
+import { ArrowRight, Calculator, ChevronDown, Search, X } from 'lucide-react';
+import { calculatorName, calculatorPath, guide } from '../data/calculator';
 import { useOutlet, useSearchParams } from 'react-router-dom';
 import { previewOnly } from 'virtual:posts';
 import Link from '../components/SiteLink';
@@ -136,6 +137,9 @@ export default function Blog() {
         ) : (
           <>I’m <Link to="/#about" rel="author">Max Liu</Link>. I build <a href={profile.github}>open-source tools</a> and write about AI products on {profile.publication}. These guides include my Claude Code token counts, Mac memory tests and a working Three.js example.</>
         )}</p>
+        {guide && <Link className="text-link calc-entry" to={calculatorPath}>
+          <Calculator size={16} aria-hidden="true" />{calculatorName[language]}<ArrowRight size={16} aria-hidden="true" />
+        </Link>}
         {!previewOnly && posts.some(post => post.language === language) && <a className="feed-link" href={zh ? '/feed.xml' : '/en/feed.xml'} type="application/rss+xml">
           {zh ? '订阅 RSS' : 'RSS feed'}
         </a>}

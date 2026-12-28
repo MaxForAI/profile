@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { createServer } from 'vite';
-import { archiveImages, blogPlugin } from './blog.mjs';
+import { previewImages, blogPlugin } from './blog.mjs';
 import { escapeXml, readingList, rss, sitemap } from './discovery.mjs';
 
 const drafts = process.argv.includes('--drafts');
@@ -23,7 +23,7 @@ await cp('public', output, {
 });
 
 if (drafts) {
-  for (const [url, image] of archiveImages()) {
+  for (const [url, image] of previewImages()) {
     await cp(image.path, join(output, url));
   }
 }

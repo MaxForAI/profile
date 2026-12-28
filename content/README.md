@@ -8,6 +8,12 @@
 2. 在仓库根目录运行 `npm run dev:local`，从终端给出的本机地址进入 `/blog/`。也可以运行 `npm run test:local` 和 `npm run preview:local` 查看静态预览。预览文件在 `dist-local/`，含本地稿件，请留在本机。
 3. 确定公开版本和日期后，把文件**移入** `content/posts/`。运行 `npm test` 检查公开版。正式构建仅收录这个目录的稿件，自动更新首页、博客、文章详情和站点地图。构建命令只写入本地文件。
 
+## 在本地预览中英文稿件
+
+同一篇文章的中文稿放在 `content/drafts.local/`，英文稿放在 `content/drafts.local/en/`。两份稿件使用相同 slug，保持二级标题数量、`jump` 和 `related` 一致。预览配图放在 `content/drafts.local/images/`。用 `cover: /images/blog/文件名.png` 声明，并在正文引用同一路径。预览只读取草稿声明的封面，不会覆盖已公开图片。
+
+Claude Code 缓存费用一文的两个版本都设置 `tool: claude-code-cost`。计算器和文章一起进入预览，普通构建会排除草稿工具。公开这组内容时要一起移动互相链接的三对稿件和六张配图，分别放到 `content/posts/`、`content/posts/en/` 和 `public/images/blog/`。费率、核对日期和示例用量在 `src/data/claudePricing.ts`，可用 `node --test scripts/claude-pricing.test.mjs` 检查。
+
 ## 整理公众号和其他平台的旧文
 
 标题上方可选填以下信息。没有原文链接时删掉 `original` 行。没有摘要时，列表会优先使用副标题，再取正文首段。标题、简介和正文均沿用原文语言。

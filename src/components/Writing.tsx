@@ -3,6 +3,7 @@ import { SiWechat, SiX } from 'react-icons/si';
 import { useLocation } from 'react-router-dom';
 import Link from './SiteLink';
 import { articles, profile } from '../data/profile';
+import { calculatorName, calculatorPath, guide } from '../data/calculator';
 import { postsByLanguage, relatedProject, type Entry } from '../data/writing';
 import { useLanguage } from '../context/LanguageContext';
 import { SectionTitle } from './Marks';
@@ -134,6 +135,9 @@ export default function Writing() {
         </Link>
       </div>
       <ArticleList items={posts.length ? posts.slice(0, 4) : articles.slice(0, 4)} />
+      {guide && <Link className="text-link calc-entry" to={calculatorPath}>
+        {calculatorName[language]}<ArrowRight size={16} aria-hidden="true" />
+      </Link>}
       <Publications />
     </section>
   );

@@ -5,6 +5,8 @@ import Home from './pages/Home';
 import Blog from './pages/Blog';
 import Article from './pages/Article';
 import Work from './pages/Work';
+import CostCalculator from 'virtual:calculator-page';
+import { calculatorPath, guide } from './data/calculator';
 import { featuredWork } from './data/work';
 import posts from 'virtual:posts';
 import PageMetadata from './components/PageMetadata';
@@ -53,6 +55,7 @@ function Site() {
         {['', '/en'].map(prefix => (
           <Route key={prefix} path={prefix + '/'}>
             <Route index element={<Home />} />
+            {guide && <Route path={calculatorPath.slice(1)} element={<CostCalculator />} />}
             <Route path="blog" element={<Blog />}>
               {posts.filter(post => post.path.startsWith(prefix + '/blog/')).map(post => (
                 <Route key={post.path} path={post.path.slice((prefix + '/blog/').length)} element={<Article post={post} />} />

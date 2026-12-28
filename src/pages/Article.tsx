@@ -9,6 +9,7 @@ import { ArticleDate } from '../components/Writing';
 import { useLanguage } from '../context/LanguageContext';
 import { useHydrated } from '../utils/useHydrated';
 import { postsByLanguage, relatedProject } from '../data/writing';
+import { calculatorName, calculatorPath, guide } from '../data/calculator';
 
 // On direct entry, reuse the pre-rendered article. Reloading its JS chunk would
 // unnecessarily delay hydration and could disrupt a deep link to a heading.
@@ -128,6 +129,12 @@ export default function Article({ post }: { post: Post }) {
         <ArticleBody post={post} />
       </article>
       <nav className="reader-end" aria-label={zh ? '文章导航' : 'Article navigation'}>
+        {guide && post.related === 'tokenless' && !post.syndication && (
+          <Link className="next-article" to={calculatorPath}>
+            <span>{zh ? '在线工具' : 'Tool'}</span>
+            <span>{calculatorName[language]}<ArrowRight size={21} className="forward-arrow" aria-hidden="true" /></span>
+          </Link>
+        )}
         {related && (
           <Link className="next-article" to={'path' in related ? related.path : '/#' + related.slug}>
             <span>{'path' in related ? (zh ? '相关作品' : 'Related work') : (zh ? '相关研究' : 'Related research')}</span>

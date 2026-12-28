@@ -5,6 +5,7 @@ export interface WorkDetail {
   pageTitle: LocalizedText;
   updated: string;
   guideSection: string;
+  guidePath?: string;
   setup: { href: LocalizedText; label: LocalizedText };
   category: LocalizedText;
   purpose: LocalizedText;
@@ -57,6 +58,7 @@ const details: Record<(typeof projects)[number]['slug'], WorkDetail> = {
   },
   tokenless: {
     guideSection: 'context',
+    guidePath: '/blog/claude-code-css-tokens/',
     updated: '2026-12-29',
     setup: { href: { zh: '/blob/main/README.zh-CN.md#快速开始', en: '#quick-start' }, label: { zh: '安装并运行 Tokenless', en: 'Install and run Tokenless' } },
     pageTitle: { zh: 'Tokenless · Claude Code 上下文压缩工具，精简日志和 diff', en: 'Tokenless · Compress Claude Code logs and diffs' },

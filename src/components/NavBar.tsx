@@ -44,7 +44,7 @@ export default function NavBar() {
   const { pathname: route, hash, state } = useLocation();
   const pathname = basePath(route);
   const { active, raised } = useActiveSection(pathname === '/', hash);
-  const current = pathname === '/blog' || pathname.startsWith('/blog/') ? 'writing' : active;
+  const current = pathname.startsWith('/blog/') || pathname.startsWith('/tools/') ? 'writing' : active;
   const close = () => setMenu(false);
   const languageLabel = zh ? 'Switch to English' : '切换至中文';
   const languageBadge = (

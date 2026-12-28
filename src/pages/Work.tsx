@@ -4,6 +4,7 @@ import Link from '../components/SiteLink';
 import CopyButton from '../components/CopyButton';
 import { useLanguage } from '../context/LanguageContext';
 import { featuredWork, type FeaturedWork } from '../data/work';
+import { calculatorName, calculatorPath, guide as costGuide } from '../data/calculator';
 import { assetPath } from '../utils/assetPath';
 import { entriesByLanguage } from '../data/writing';
 
@@ -13,7 +14,8 @@ export default function Work({ project }: { project: FeaturedWork }) {
   const { detail, repo, slug, path, title } = project;
   const next = featuredWork[(featuredWork.indexOf(project) + 1) % featuredWork.length];
   const reading = entriesByLanguage[language].filter(item => item.related === slug);
-  const guide = reading.find(item => 'path' in item && item.jump && !item.draft);
+  const guide = reading.find(item => 'path' in item && item.jump && !item.draft
+    && (!detail.guidePath || item.path.endsWith(detail.guidePath)));
   return (
     <main id="content" className={'work-detail ' + slug}>
       <div className="work-lead">
@@ -44,6 +46,11 @@ export default function Work({ project }: { project: FeaturedWork }) {
             <section key={section.id} aria-labelledby={section.id}>
               <h2 id={section.id}><Link to={path + '#' + section.id}>{section.title[language]}</Link></h2>
               <p>{section.text[language]}</p>
+              {costGuide && slug === 'tokenless' && section.id === 'measurement' && (
+                <Link className="text-link setup-link" to={calculatorPath}>
+                  {calculatorName[language]}<ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
               {section.id === detail.guideSection && guide && 'path' in guide && guide.jump && (
                 <Link className="text-link setup-link" to={guide.path + '#' + guide.jump.id}>
                   {guide.jump.title}<ArrowRight size={15} aria-hidden="true" />

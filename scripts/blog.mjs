@@ -16,8 +16,9 @@ const publicFolder = 'posts';
 const englishFolder = join(publicFolder, 'en');
 const publishedFolders = [publicFolder, englishFolder];
 const draftFolder = 'drafts.local';
+const englishDrafts = join(draftFolder, 'en');
 const archive = '01founder.local';
-const localFolders = [...publishedFolders, draftFolder, join(archive, 'posts')];
+const localFolders = [...publishedFolders, draftFolder, englishDrafts, join(archive, 'posts')];
 const mediaPrefix = '/images/01founder/';
 const mediaTypes = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
 
@@ -76,6 +77,22 @@ export function archiveImages(root = 'content') {
   return images;
 }
 
+// Serve only covers explicitly referenced by local drafts, at their eventual
+// public URLs. Never expose the directory or replace a published asset.
+export function previewImages(root = 'content', posts = readPosts(true, root)) {
+  const images = archiveImages(root);
+  for (const { draft, cover } of posts) {
+    if (!draft || !cover?.startsWith('/images/blog/') || existsSync(join('public', cover))) continue;
+    const name = cover.slice('/images/blog/'.length);
+    const path = join(root, draftFolder, 'images', name);
+    if (!/^[\w-]+\.(?:png|jpg|webp)$/.test(name) || !existsSync(path)) {
+      throw new Error('Missing draft cover: ' + cover);
+    }
+    images.set(cover, { path, mime: mediaTypes[name.split('.')[1]] });
+  }
+  return images;
+}
+
 export function parsePost(filename, source, draft, images, language = 'zh') {
   const match = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/.exec(filename);
   const fail = message => { throw new Error(filename + ': ' + message); };
@@ -90,11 +107,12 @@ export function parsePost(filename, source, draft, images, language = 'zh') {
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) fail('Invalid front matter');
   for (const [key, value] of Object.entries(fields)) {
     const allowed = ['topic', 'summary', 'subtitle', 'original', 'channel', 'sourceName', 'syndication', 'coverage',
-      'dateLabel', 'published', 'updated', 'cover', 'coverAlt', 'related', 'jump'];
+      'dateLabel', 'published', 'updated', 'cover', 'coverAlt', 'related', 'jump', 'tool'];
     if (!allowed.includes(key) || typeof value !== 'string') {
       fail('Unknown or invalid field ' + key);
     }
   }
+  if (fields.tool && fields.tool !== 'claude-code-cost') fail('Unknown companion tool');
   if ((fields.original && !https(fields.original)) || (fields.syndication && !https(fields.syndication))) {
     fail('Source links must be HTTPS URLs');
   }
@@ -188,7 +206,7 @@ export function readPosts(includeDrafts = false, contentRoot = 'content') {
     const images = folder === join(archive, 'posts') ? archiveImages(contentRoot) : undefined;
     for (const name of readdirSync(directory).filter(file => file.endsWith('.md'))) {
       const post = parsePost(name, readFileSync(join(directory, name), 'utf8'), !publishedFolders.includes(folder),
-        images, folder === englishFolder ? 'en' : 'zh');
+        images, folder === englishFolder || folder === englishDrafts ? 'en' : 'zh');
       if (images && (!post.syndication || !post.channel)) throw new Error('Missing attribution: ' + name);
       if (posts.some(other => other.path === post.path)) throw new Error('Duplicate blog URL: ' + post.path);
       posts.push(post);
@@ -196,22 +214,30 @@ export function readPosts(includeDrafts = false, contentRoot = 'content') {
   }
   // Only publish paired editions. Section numbers double as bookmarks on language switches.
   for (const edition of posts.filter(item => item.language === 'en')) {
-    const original = posts.find(item => !item.draft && '/en' + item.path === edition.path);
-    if (!original || original.related !== edition.related || original.headings.length !== edition.headings.length
+    const original = posts.find(item => item.draft === edition.draft && '/en' + item.path === edition.path);
+    if (!original || original.tool !== edition.tool || original.related !== edition.related || original.headings.length !== edition.headings.length
       || original.jump?.id !== edition.jump?.id) throw new Error('Mismatched translation: ' + edition.path);
+  }
+  const pair = posts.filter(item => item.tool === 'claude-code-cost');
+  if (pair.length && (pair.length !== 2 || pair[0].language === pair[1].language)) {
+    throw new Error('The calculator needs one guide in each language');
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
 }
 
 export function blogPlugin(includeDrafts) {
   const id = '\0virtual:posts';
+  const toolId = '\0virtual:calculator-page';
   const bodies = new Map();
+  let cachedPosts;
+  const entriesForBuild = () => cachedPosts ??= readPosts(includeDrafts);
+  const companion = () => entriesForBuild().find(p => p.language === 'zh' && p.tool === 'claude-code-cost');
   // Build once per content change. A reader only requests this file to search the archive.
   let searchJSON;
   const searchPath = 'blog/search.json';
   function searchIndex() {
     if (searchJSON) return searchJSON;
-    const posts = readPosts(includeDrafts);
+    const posts = entriesForBuild();
     if (posts.length === 0) return;
     const plain = html => html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -228,13 +254,20 @@ export function blogPlugin(includeDrafts) {
     },
     resolveId(source) {
       if (source === 'virtual:posts') return id;
+      if (source === 'virtual:calculator-page') return toolId;
       if (bodies.has('\0' + source)) return '\0' + source;
     },
     load(source, options) {
+      // A draft tool's examples and UI must not ship in the public JS or CSS.
+      if (source === toolId) return companion()
+        ? 'export { default } from "/src/pages/CostCalculator.tsx";'
+        : 'export default () => null;';
       if (bodies.has(source)) return 'export default ' + JSON.stringify(bodies.get(source));
       if (source !== id) return;
-      const posts = readPosts(includeDrafts);
+      const posts = entriesForBuild();
+      const guide = companion();
       const links = 'export const previewOnly = ' + JSON.stringify(includeDrafts) + ';\n'
+        + 'export const costGuide = ' + JSON.stringify(guide && { draft: guide.draft }) + ';\n'
         + 'export const xNotes = ' + JSON.stringify(readXNotes(includeDrafts)) + ';\n'
         + 'export const archiveLinks = ' + JSON.stringify(readArchiveLinks(includeDrafts)) + ';\n';
       // Static HTML includes the whole article. The browser only loads a body
@@ -259,19 +292,21 @@ export function blogPlugin(includeDrafts) {
       let images;
       if (includeDrafts) {
         server.middlewares.use((req, res, next) => {
-          if (!req.url?.startsWith(mediaPrefix)) return next();
-          images ??= archiveImages();
+          if (!req.url?.startsWith(mediaPrefix) && !req.url?.startsWith('/images/blog/')) return next();
+          images ??= previewImages('content', entriesForBuild());
           const image = images.get(req.url.split('?')[0]);
+          if (!image && !req.url.startsWith(mediaPrefix)) return next();
           if (!image) { res.writeHead(404).end(); return; }
           res.setHeader('Content-Type', image.mime);
           createReadStream(image.path).on('error', next).pipe(res);
         });
       }
       server.watcher.on('all', (_, file) => {
-        if (!/\.(md|json)$/.test(file) || !folders.some(folder => file.startsWith(folder + '/'))) return;
+        if (!/\.(md|json|png|jpg|webp)$/.test(file) || !folders.some(folder => file.startsWith(folder + '/'))) return;
         images = undefined;
+        cachedPosts = undefined;
         searchJSON = undefined;
-        for (const key of [id, ...bodies.keys()]) {
+        for (const key of [id, toolId, ...bodies.keys()]) {
           const module = server.moduleGraph.getModuleById(key);
           if (module) server.moduleGraph.invalidateModule(module);
         }
