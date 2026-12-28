@@ -51,11 +51,12 @@ function ArticleBody({ post }: { post: Post }) {
   // The build renders Markdown with raw HTML input disabled.
   return <>
     <div ref={findExamples} className="prose" data-post={post.path} lang="zh-CN" dangerouslySetInnerHTML={{ __html: html }} />
-    {examples.map((target, i) => createPortal(
-      <CopyButton label={zh ? '复制代码' : 'Copy code'}
-        value={target.nextElementSibling?.querySelector('code')?.textContent?.trimEnd() ?? ''} />,
-      target, String(i),
-    ))}
+    {examples.map((target, i) => {
+      const code = target.nextElementSibling?.querySelector('code');
+      const label = code?.classList.contains('language-prompt')
+        ? (zh ? '复制提示词' : 'Copy prompt') : (zh ? '复制代码' : 'Copy code');
+      return createPortal(<CopyButton label={label} value={code?.textContent?.trimEnd() ?? ''} />, target, String(i));
+    })}
   </>;
 }
 

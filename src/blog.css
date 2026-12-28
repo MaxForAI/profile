@@ -95,20 +95,26 @@
 .blog-index .article-topic { margin-right: 0; }
 .blog-index mark { color: var(--fg); background: #b1d4fb2b; border-radius: 2px; }
 .essays a { padding-block: 29px; align-items: baseline; }
-.essays li:has(.entry-related) > a:first-child { padding-bottom: 5px; }
-.blog-index .article-list .entry-related {
+.essays li:has(.entry-links) > a:first-child { padding-bottom: 5px; }
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0 0 18px calc(var(--date-width) + var(--entry-gap));
+}
+.blog-index .entry-links a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: calc(var(--date-width) + var(--entry-gap));
-  padding-block: 6px;
-  margin-bottom: 18px;
+  padding-block: 7px;
   font-size: 14px;
+  line-height: 1.6;
   color: var(--silver);
   letter-spacing: 0;
 }
+.entry-links svg { flex-shrink: 0; }
 .entry-related > span:first-child { color: var(--dim); font-size: 13px; }
-.blog-index .article-list .entry-related:hover { color: var(--fg); }
+.blog-index .entry-links a:hover { color: var(--fg); }
 .essays .article-date:has(.entry-topic) { flex-direction: column; align-items: flex-start; gap: 8px; }
 .entry-topic { color: var(--dim); font-size: 13px; }
 .essays :is(.forward-arrow,.out-arrow) { align-self: start; margin-top: 7px; }
@@ -189,8 +195,9 @@
   border-bottom: 1px solid var(--rule);
 }
 .code-tools .copy-wrap { margin-left: auto; }
-.prose pre, .prose table { overflow-x: auto; }
-.prose pre { max-height: min(60vh, 540px); padding: 18px; background: var(--surface); border-radius: var(--radius); line-height: 1.65; letter-spacing: normal; }
+.prose pre, .prose table, .code-sample pre { overflow-x: auto; }
+.prose pre, .code-sample pre { max-height: min(60vh, 540px); padding: 18px; background: var(--surface); border-radius: var(--radius); line-height: 1.65; letter-spacing: normal; }
+.prose .language-prompt { display: block; font: .94em/1.85 system-ui, sans-serif; white-space: pre-wrap; color: var(--body); }
 .prose table { display: block; font-size: .9em; line-height: 1.65; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 .prose td[style*="right"] { white-space: nowrap; }
 .prose th { text-align: left; color: var(--fg); }
@@ -253,7 +260,8 @@
   .blog-tabs { gap: 24px; }
   .blog-tabs button { height: 48px; line-height: 48px; font-size: 15px; }
   .blog-index .article-list a { grid-template-columns: 1fr 22px; }
-  .blog-index .article-list .entry-related { margin: 0 0 11px; padding-block: 8px; }
+  .entry-links { margin: 0 0 11px; gap: 0 16px; }
+  .blog-index .entry-links a { min-height: 40px; padding-block: 8px; }
   .blog-controls:has(select) { column-gap: 14px; }
   .blog-controls:has(select) .blog-search { border-bottom: 0; gap: 7px; }
   .blog-controls:has(select) .blog-search svg { flex-shrink: 0; }
@@ -274,7 +282,7 @@
   .prose h2 { font-size: 1.28em; }
   .prose table { font-size: 14px; letter-spacing: 0; }
   .prose :is(th,td) { padding: .55em .5em; }
-  .prose pre { padding: 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prose pre, .code-sample pre { padding: 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .next-article > span:last-child { font-size: 18px; }
 }
 @media (max-width: 480px) {

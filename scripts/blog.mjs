@@ -88,7 +88,7 @@ export function parsePost(filename, source, draft, images) {
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) fail('Invalid front matter');
   for (const [key, value] of Object.entries(fields)) {
     const allowed = ['topic', 'summary', 'subtitle', 'original', 'channel', 'sourceName', 'syndication', 'coverage',
-      'dateLabel', 'published', 'updated', 'cover', 'coverAlt', 'related'];
+      'dateLabel', 'published', 'updated', 'cover', 'coverAlt', 'related', 'jump'];
     if (!allowed.includes(key) || typeof value !== 'string') {
       fail('Unknown or invalid field ' + key);
     }
@@ -160,6 +160,9 @@ export function parsePost(filename, source, draft, images) {
     }
   }
 
+  // The index links to a real section, using the same text as the article's contents.
+  const jump = headings.find(heading => heading.id === fields.jump);
+  if (fields.jump !== undefined && !jump?.title) fail('Unknown jump section: ' + fields.jump);
   const summary = fields.summary || fields.subtitle ||
     (firstParagraph.length > 100 ? firstParagraph.slice(0, 100) + '…' : firstParagraph || title);
   const words = tokens.filter(t => t.type === 'inline').flatMap(t => t.children)
@@ -171,7 +174,7 @@ export function parsePost(filename, source, draft, images) {
   const firstImage = first?.type === 'image' ? first.attrGet('src') : undefined;
   const cover = fields.cover || (images?.has(firstImage) ? firstImage : undefined);
   const listedDate = fields.syndication ? date : published ?? date;
-  return { ...fields, title, summary, date: listedDate, published, cover, path, draft, minutes, headings,
+  return { ...fields, title, summary, date: listedDate, published, cover, path, draft, minutes, headings, jump,
     citations: [...citations], html };
 }
 
@@ -203,7 +206,9 @@ export function blogPlugin(includeDrafts) {
     if (posts.length === 0) return;
     const plain = html => html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-    searchJSON = JSON.stringify(Object.fromEntries(posts.map(post => [post.path, plain(post.html)])));
+    searchJSON = JSON.stringify(Object.fromEntries(posts.map(post => [
+      post.path, [post.subtitle, plain(post.html)].filter(Boolean).join(' '),
+    ])));
     return searchJSON;
   }
   return {

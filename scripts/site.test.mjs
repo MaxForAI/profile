@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePost, readArchiveLinks, readPosts, readXNotes } from './blog.mjs';
-import { readingList, rss, sitemap } from './discovery.mjs';
+import { escapeXml, readingList, rss, sitemap } from './discovery.mjs';
 
 const home = 'https://maxforai.com/';
 const drafts = process.argv.includes('--drafts');
@@ -269,7 +269,8 @@ test('the bilingual biography keeps projects, research and the available publica
 
 test('the blog separates readable posts from the four original X links', () => {
   const index = pages.get('/blog/');
-  assert.match(index, /<title>Max Liu 的博客 · AI 产品实测与开源工具 \| 01Founder<\/title>/);
+  assert.match(index, /<title>AI 编程实测与 Mac 本地推理 \| Max Liu 的博客 · 01Founder<\/title>/);
+  assert.match(pages.get('/en/blog/'), /<title>AI coding tests and local models on Mac \| Max Liu · 01Founder<\/title>/);
   for (const path of ['/blog/', '/en/blog/']) {
     const blog = pages.get(path);
     assert.match(blog, /rel="author"[^>]*href="\/(?:en\/)?#about"/);
@@ -350,10 +351,16 @@ test('each summary stays with its own article and project in both blog languages
   for (const prefix of ['', '/en']) {
     const index = pages.get(prefix + '/blog/');
     const rows = index.split('<li>').slice(1).map(row => row.split('</li>')[0]);
-    for (const { url, summary, related } of metadata) {
+    for (const { url, summary, related, jump } of metadata) {
       const row = rows.find(r => r.includes('href="' + escape(url) + '"'));
       assert.ok(row, 'Missing article row for ' + url);
       if (summary) assert.ok(row.includes(escape(summary)), 'Missing summary for ' + url);
+      assert.equal(row.includes('class="entry-jump"'), !!jump);
+      if (jump) {
+        const link = row.match(/<a class="entry-jump"[^>]*>[\s\S]*?<\/a>/)?.[0];
+        assert.ok(link?.includes('href="' + url + '#' + jump.id + '"'), 'Incorrect section for ' + url);
+        assert.ok(link.includes(escape(jump.title)));
+      }
       assert.equal(row.includes('class="entry-related"'), !!related, 'Wrong association for ' + url);
       if (!related) continue;
       const project = '/work/' + related + '/';
@@ -371,6 +378,50 @@ test('each summary stays with its own article and project in both blog languages
   }
 });
 
+test('each practical guide points to an answer and preserves its original publication date', () => {
+  const guides = [
+    ['claude-code-css-tokens', /Claude Code.*省 Token/, /减少 Token/, 'language-prompt'],
+    ['mac-local-model-sharing', /Mac.*本地模型.*重复加载/, /两个终端/, '0 workers'],
+    ['codex-animated-glb', /Three\.js.*GLB.*动画/, /完整示例/, 'AnimationMixer'],
+    ['verify-ai-coding-devin', /AI.*代码.*验收/, /提示词/, 'language-prompt'],
+  ];
+  const feed = read('feed.xml');
+  const map = read('sitemap.xml');
+  for (const [slug, question, answer, example] of guides) {
+    const path = '/blog/' + slug + '/';
+    const post = posts.find(item => item.path === path);
+    assert.ok(post && !post.draft && post.citations.length > 0, path);
+    assert.match(post.title, question);
+    assert.match(post.jump.title, answer);
+    assert.ok(post.html.includes(example));
+    assert.equal(post.published, '2026-12-27');
+    assert.ok(post.updated > post.published);
+    const link = new URL(path, home).href;
+    assert.ok(map.includes(link + '</loc><lastmod>' + post.updated + '</lastmod>'));
+    const entry = feed.split('<item>').find(item => item.includes('<link>' + link + '</link>')).split('</item>')[0];
+    assert.ok(entry.includes('<title>' + escapeXml(post.title) + '</title>'));
+    assert.ok(entry.includes('<description>' + escapeXml(post.summary) + '</description>'));
+    assert.ok(entry.includes('<pubDate>' + new Date(post.published).toUTCString() + '</pubDate>'));
+    assert.ok(pages.get(path).includes('property="article:modified_time" content="' + post.updated + '"'));
+  }
+});
+
+test('work pages include bilingual setup links, the same example commands and a dated sitemap entry', () => {
+  const map = read('sitemap.xml');
+  for (const path of work) {
+    const examples = [path, '/en' + path].map(route => {
+      const page = pages.get(route);
+      assert.match(page, /class="text-link setup-link" href="https:\/\/github\.com\//);
+      const command = page.match(/<pre><code>([\s\S]+?)<\/code><\/pre>/)?.[1];
+      assert.ok(command?.includes('\n'), route);
+      const modified = map.split(new URL(route, home).href + '</loc>')[1]?.split('</url>')[0];
+      assert.match(modified, /^<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>$/);
+      return { command, modified };
+    });
+    assert.deepEqual(examples[0], examples[1]);
+  }
+});
+
 test('full-text search contains exactly the readable articles in this build', () => {
   assert.equal(existsSync(join(output, 'blog/search.json')), posts.length > 0);
   if (!posts.length) return;
@@ -378,6 +429,7 @@ test('full-text search contains exactly the readable articles in this build', ()
   assert.deepEqual(Object.keys(index).sort(), posts.map(post => post.path).sort());
   for (const post of posts) {
     assert.ok(index[post.path].length > 0);
+    if (post.subtitle) assert.ok(index[post.path].includes(post.subtitle));
     if (post.syndication) assert.ok(index[post.path].length > 250);
     assert.doesNotMatch(index[post.path], /<img src=|<p>|\/images\/01founder\//);
   }
@@ -417,6 +469,10 @@ test('Markdown keeps one title, links original sources and escapes input HTML', 
   assert.equal(post.original, 'https://mp.weixin.qq.com/s/example');
   assert.deepEqual(post.citations, ['https://example.org']);
   assert.equal(post.headings.length, 1);
+  assert.equal(post.jump, undefined);
+  const withJump = sample.replace('topic: 随笔', 'topic: 随笔\njump: section-1');
+  assert.deepEqual(parsePost('2026-11-30-example.md', withJump, false).jump, post.headings[0]);
+  assert.throws(() => parsePost('2026-11-30-example.md', withJump.replace('section-1', 'section-2'), false), /Unknown jump section/);
   assert.match(post.html, /<h2 id="section-1">章节<\/h2>/);
   assert.match(post.html, /rel="noopener noreferrer"/);
   assert.doesNotMatch(post.html, /<script|href="javascript:|<h1/);

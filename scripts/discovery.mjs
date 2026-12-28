@@ -4,8 +4,9 @@ export function escapeXml(value) {
 }
 const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>\n';
 
-export function sitemap({ origin, paths, posts }) {
-  const entries = [...paths.map(path => ({ path })), ...posts];
+export function sitemap({ origin, paths, posts, work = [] }) {
+  const workDates = new Map(work.map(item => [item.path, item.updated]));
+  const entries = [...paths.map(path => ({ path, updated: workDates.get(path.replace(/^\/en\//, '/')) })), ...posts];
   if (new Set(entries.map(entry => entry.path)).size !== entries.length) throw new Error('Duplicate sitemap URL');
   const urls = entries.map(({ path, updated, published, original, syndication }) => {
     // A new on-site article has a known starting date. Reprints may have been edited since publication.

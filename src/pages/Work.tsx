@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 import Link from '../components/SiteLink';
+import CopyButton from '../components/CopyButton';
 import { useLanguage } from '../context/LanguageContext';
 import { featuredWork, type FeaturedWork } from '../data/work';
 import { assetPath } from '../utils/assetPath';
@@ -42,6 +43,20 @@ export default function Work({ project }: { project: FeaturedWork }) {
             <section key={section.id} aria-labelledby={section.id}>
               <h2 id={section.id}><Link to={path + '#' + section.id}>{section.title[language]}</Link></h2>
               <p>{section.text[language]}</p>
+              {section.command && (
+                <>
+                  <a className="text-link setup-link" href={repo + detail.setup.href[language]} target="_blank" rel="noopener noreferrer">
+                    {detail.setup.label[language]}<ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                  <div className="code-sample">
+                    <div className="code-tools">
+                      <span>sh</span>
+                      <CopyButton label={zh ? '复制命令' : 'Copy commands'} value={section.command} />
+                    </div>
+                    <pre><code>{section.command}</code></pre>
+                  </div>
+                </>
+              )}
             </section>
           ))}
           <section className="work-evidence" aria-labelledby="sources">

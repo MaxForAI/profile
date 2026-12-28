@@ -60,14 +60,14 @@ export function pageMetadata(pathname: string) {
     : work?.title ?? project?.title[locale] ?? post?.title ?? '404';
   const title = homePage
     ? (zh ? 'Max Liu（MaxForAI）· AI 产品、开源工具与写作' : 'Max Liu (MaxForAI) · AI projects, open source and writing')
-    : blog ? (zh ? 'Max Liu 的博客 · AI 产品实测与开源工具 | 01Founder' : 'Blog · AI tools and experiments | Max Liu · 01Founder')
+    : blog ? (zh ? 'AI 编程实测与 Mac 本地推理 | Max Liu 的博客 · 01Founder' : 'AI coding tests and local models on Mac | Max Liu · 01Founder')
     : work ? work.detail.pageTitle[locale] + ' | MaxForAI'
     : post?.channel ? name + ' | ' + post.channel + ' · Max Liu' : name + ' | Max Liu';
   const description = homePage
     ? (zh ? 'Max Liu（MaxForAI）开发 MicaRun、Tokenless 和 Open3DAssets，参与 iBench 评测，在公众号 01Founder 写 Mac 本地推理、AI 编程与产品实测。'
       : 'Max Liu builds MicaRun, Tokenless and Open3DAssets, contributes to iBench and writes about local inference on Mac, coding agents and AI products on 01Founder.')
-    : blog ? (zh ? 'Max Liu（MaxForAI）在公众号 01Founder 写 AI 产品实测。这里收录 Claude Code 的 Token 用量、Mac 本地推理、用 Codex 找 3D 模型和验收 AI 代码的实验与复盘。'
-      : 'Max Liu (MaxForAI), author of 01Founder, writes in Chinese about Claude Code token usage, local AI on Mac, working with 3D assets in Codex and testing AI-generated software.')
+    : blog ? (zh ? 'Claude Code 怎么省 Token？两个 Mac 应用怎么共享本地模型？Max Liu 在这里分享实测数据、Three.js 播放 GLB 动画的代码和验收 AI 生成代码的提示词。'
+      : 'Experiments by Max Liu, in Chinese. Measure Claude Code token use, share a local model on Mac, play GLB animations in Three.js and test AI-generated code.')
     : work?.detail.purpose[locale] ?? project?.description[locale] ?? post?.summary ?? (zh ? '页面不存在' : 'Page not found');
   const crumbs = homePage ? undefined : breadcrumb(url, name, home, post ? origin + '/blog/' : undefined);
   const pageId = url + '#page';

@@ -33,8 +33,8 @@ export const projects = [
   {
     slug: 'tokenless', title: 'Tokenless', repo: tokenless,
     description: {
-      zh: '为 Claude Code 精简日志和代码差异，\n需要时再展开原文。',
-      en: 'Condense logs and diffs for Claude Code. Expand the original on demand.',
+      zh: '帮 Claude Code 节省 Token。\n压缩日志和代码差异，随时展开原文。',
+      en: 'Save Claude Code tokens with shorter logs and diffs. Recover the full text on demand.',
     },
     action: { zh: '用法与测试', en: 'Usage & tests' },
     href: { zh: tokenless + '/blob/main/README.zh-CN.md', en: tokenless + '#readme' },
@@ -42,8 +42,8 @@ export const projects = [
   {
     slug: 'open3dassets', title: 'Open3DAssets', repo: assets,
     description: {
-      zh: '用 Codex 下载单个 3D 模型，\n同时保留来源和许可。',
-      en: 'Fetch individual 3D models with source and license details in Codex.',
+      zh: '用 Codex 找带动画的 GLB 模型，\n下载时保留来源和许可。',
+      en: 'Find animated GLB models in Codex and keep the source and license with each download.',
     },
     action: { zh: '使用示例', en: 'See an example' },
     href: { zh: assets + '#在-codex-中使用', en: assets + '#readme' },

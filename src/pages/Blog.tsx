@@ -128,9 +128,9 @@ export default function Blog() {
       </div>
       <div className="blog-intro">
         <p>{zh ? (
-          <>我是 <Link to="/#about" rel="author">Max Liu</Link>，GitHub 上的 <a href={profile.github}>MaxForAI</a>。我在公众号 {profile.publication} 写 AI 产品实测，在这里记录自己做开源工具时遇到的问题。</>
+          <>我是 <Link to="/#about" rel="author">Max Liu</Link>，GitHub 上的 <a href={profile.github}>MaxForAI</a>。我在公众号 {profile.publication} 写 AI 产品实测。这里放我做 AI 编程工具、在 Mac 上跑本地模型时用过的代码和测过的数据。</>
         ) : (
-          <>I’m <Link to="/#about" rel="author">Max Liu</Link>, or <a href={profile.github}>MaxForAI</a> on GitHub. I review AI products on {profile.publication} and write here in Chinese about the tools I build.</>
+          <>I’m <Link to="/#about" rel="author">Max Liu</Link>, or <a href={profile.github}>MaxForAI</a> on GitHub. I review AI products on {profile.publication}. Here I share code and measurements from building AI coding tools and running local models on my Mac. I write in Chinese.</>
         )}</p>
         {!previewOnly && posts.length > 0 && <a className="feed-link" href="/feed.xml" type="application/rss+xml">
           {zh ? '订阅 RSS' : 'RSS feed'}

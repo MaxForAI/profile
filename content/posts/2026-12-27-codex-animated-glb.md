@@ -1,12 +1,15 @@
 ---
 topic: AI 编程
-summary: 让 Codex 找一条会游泳的鱼，下载一个 GLB，还得选对六段动画里的那一段。用 Open3DAssets 和 Three.js 跑通单鱼、鱼群，再把作者、来源和许可一起留下。
+summary: Three.js 加载 GLB 后模型不动，或播错了动作？用 GLTFLoader 读取动画列表，按名称选片段，再用 AnimationMixer 播放。附一份可运行的 HTML，以及复制骨骼模型时要注意的细节。
+subtitle: 按动作名选中动画片段，交给 AnimationMixer 播放，再逐帧更新。用一条小丑鱼，把加载、选动作和复制鱼群跑一遍。
+updated: 2026-12-29
+jump: section-2
 related: open3dassets
 cover: /images/blog/clownfish.png
 coverAlt: 在 Three.js 中运行示例，三条小丑鱼共用同一个 GLB 模型
 ---
 
-# 用 Codex 找一条会游泳的 3D 鱼，怎么把它放进网页？
+# Three.js 加载 GLB 模型后，怎么播放指定动画？
 
 如果让 AI 帮你做个海底世界，你可能会说，先给我放几条会游泳的鱼。
 
@@ -18,7 +21,7 @@ coverAlt: 在 Three.js 中运行示例，三条小丑鱼共用同一个 GLB 模�
 
 *下面这个示例在 Chrome 里的运行画面。三条鱼只加载了一份模型。*
 
-## 从一句话到一个 GLB 文件
+## 用 Codex 找一个带动画的 GLB 模型
 
 我之前在 01Founder [写过 AI 3D 让人自己搭世界这件事](https://www.aitntnews.com/newDetail.html?newId=32162)。真动手的时候，我发现光是把一条鱼放进网页，就得回答几个很具体的问题。文件在哪儿？能不能动？用的是谁的模型？下次换个人接手，他怎么知道？
 
@@ -44,7 +47,20 @@ node "$cli" get quaternius/cutefish-clownfish \
 
 这次拿到的 GLB 有 **151,488 字节**。目录里的 `.asset.json` 记录了[原始模型](https://quaternius.com/packs/cutefish.html)、作者 Quaternius、做 GLB 转换的 CodePawl，以及许可 CC0-1.0。取件命令返回的 `clipIndex` 是 5，从 0 开始数，播放一轮约 2.29 秒。
 
-## 先让一条鱼游起来
+## Three.js 播放 GLB 动画的完整示例
+
+如果你已经有自己的模型，先把下面这几行放在 `GLTFLoader` 加载完成之后，看看文件里到底有什么动作。下面的整页示例用 `gltf` 这个变量名保存加载结果。
+
+~~~js
+console.table(gltf.animations.map((clip, index) => ({
+  index,
+  name: clip.name,
+  seconds: clip.duration,
+  tracks: clip.tracks.length
+})))
+~~~
+
+在我的文件里，`animations[0]` 会让鱼开始攻击。换成 `find` 按名字找 `Swimming_Normal`，以后导出顺序变了也能找到它。如果你的列表是空的，先确认导出时带上了动画，或者动作是不是在另一个文件里。
 
 在刚才的终端里切到示例目录，装一个固定版本的 Three.js。
 
@@ -134,16 +150,21 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 用支持 WebGL 2 的浏览器打开 `http://127.0.0.1:8080/`。先看尾巴有没有摆，再看鱼游到两端的时候，头会不会跟着转过去。
 
-## 再加两条，需要重新下载吗？
+## 怎么复制带骨骼动画的模型，只加载一次 GLB？
 
 把 `const count = 1` 改成 `const count = 3`，保存、刷新。打开浏览器的网络面板，筛选 `.glb`，这一页仍然只需要一个模型请求。
 
 这条鱼有骨骼，所以我用了 Three.js 的 [SkeletonUtils.clone](https://threejs.org/docs/pages/module-SkeletonUtils.html) 来复制。每条鱼有自己的 [AnimationMixer](https://threejs.org/docs/pages/AnimationMixer.html)，播放起点也各错开一点。否则三条尾巴在同一瞬间往同一边甩，看着像在做广播体操。
 
-如果没跑起来，我通常按这个顺序查。
+## GLB 模型加载了，为什么动画不播放？
+
+先分清是文件没加载、动作没播，还是模型在原地动。我通常按这个顺序查。
 
 1. **页面是空的。** 先看浏览器控制台。确认用本地服务器打开了页面，`node_modules` 和 `public` 都跟 `index.html` 在同一层。
 2. **只有水，没有鱼。** 看 [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) 请求的地址。文件名里有两个连字符，路径写错时，下载回来的有可能是一页 HTML。
-3. **鱼在往前走，尾巴没动。** 打印 `gltf.animations.map(a => a.name)`，核对动作名和大小写，再确认每一帧都调用了 `mixer.update(dt)`。
+3. **鱼在往前走，尾巴没动。** 先核对动作名和大小写。确认 `mixer.clipAction(clip).play()` 执行过，并且每一帧都调用了 `mixer.update(dt)`。传进去的是秒，直接拿毫秒时间戳去更新，动作会快得看不清。
+4. **一条能游，复制以后只有一条动。** 确认每个 `AnimationMixer` 绑定的是当前复制出来的那条鱼。更新时要遍历整个鱼群，把同一帧的 `dt` 分给每个控制器。
+
+还有个简单的验收办法。暂时注释掉给 `fish.position` 和 `fish.rotation.y` 赋值的两行，只看尾巴。如果尾巴还在摆，就知道骨骼动画在工作。把这两行加回去，再验收游动路线。
 
 最后，别光把鱼拷走。把旁边那份 `.asset.json` 也带上。过几个月你再想给它找个同画风的伙伴，点开里面的 `source`，就能找到这一整套鱼。

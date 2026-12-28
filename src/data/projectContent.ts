@@ -69,12 +69,12 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
   projectOne: {
     caption: { zh: '72 小时青年黑客松', en: 'A 72-hour youth hackathon' },
     title: {
-      en: "AdventureX - China's First Youth Hackathon",
-      zh: "AdventureX - 中国年轻人第一场黑客松",
+      en: 'AdventureX - A 72-hour youth hackathon in China',
+      zh: 'AdventureX - 72 小时青年黑客松',
     },
     description: {
-      en: "A revolutionary hackathon empowering China's next generation of innovators",
-      zh: "一场赋能中国下一代创新者的革命性黑客松",
+      en: 'How a five-day youth hackathon in China worked, from forming teams to 72 hours of development and a final project demo.',
+      zh: '一场为期五天的青年黑客松怎么安排？从第一天组队、连续 72 小时开发到最后一天展示项目，回顾 AdventureX 的日程、工作坊和导师支持。',
     },
     projectNumber: 1,
     sections: [
@@ -85,8 +85,8 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
           zh: '活动概览',
         },
         content: {
-          en: "AdventureX is China's first youth-focused hackathon, designed specifically for innovators under 26. Breaking away from traditional hackathon formats, we've created an immersive 5-day experience that combines intensive development with mentorship, workshops, and networking opportunities. Our mission is to empower China's next generation of tech talents and foster a vibrant innovation ecosystem.",
-          zh: 'AdventureX 是中国首个专注于年轻人的黑客松，专为26岁以下的创新者打造。打破传统黑客松的形式，我们创造了一个为期5天的沉浸式体验，将高强度开发与导师指导、工作坊和社交机会相结合。我们的使命是赋能中国下一代科技人才，培育充满活力的创新生态系统。',
+          en: 'This edition of AdventureX brought together participants under 26. Teams formed on day one, spent the next 72 hours building a project and presented their work on day five. Mentors and workshops helped teams work through technical questions.',
+          zh: '这一届 AdventureX 面向 26 岁以下的参与者。第一天找队友，接下来的 72 小时一起做项目，第五天把做出来的东西演示给大家看。开发中遇到技术问题，可以带去工作坊，也可以找导师讨论。',
         },
       },
       {
@@ -610,12 +610,12 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
     archiveCover: 'safeeat.webp',
     caption: { zh: '拍照读懂食品配料表', en: 'Scan and read food labels' },
     title: {
-      en: 'SafeEat - Your AI Food Safety Assistant',
-      zh: '放心吃吧 - 你的AI食品安全助手',
+      en: 'SafeEat - AI food label scanner for ingredient lists',
+      zh: '放心吃吧 - AI 食品配料表识别工具',
     },
     description: {
-      en: 'Using AI to ensure food safety and make informed dietary choices',
-      zh: '用AI让你吃得更放心，选择更健康',
+      en: 'A look at how SafeEat reads ingredient lists from photos of packaged food, explains additives and highlights ingredients users want to check.',
+      zh: '拍下食品包装，怎么读懂一长串配料？「放心吃吧」用 AI 识别配料表，解释添加剂，按个人设置标出需要核对的配料。',
     },
     projectNumber: 4,
     sections: [
@@ -626,8 +626,8 @@ export const projectContents: Record<'projectOne' | 'projectTwo' | 'projectThree
           zh: '项目概览',
         },
         content: {
-          en: "SafeEat is an intelligent food safety assistant that helps users understand food ingredients, prevent safety risks, and make healthier dietary choices. By leveraging AI technology, we're making food safety information more accessible and personalized for everyone.",
-          zh: '放心吃吧是一款智能食品安全助手，帮助用户了解食品成分，预防安全风险，做出更健康的饮食选择。通过运用AI技术，我们让食品安全信息变得更易获取，更加个性化。',
+          en: 'SafeEat starts with a photo of the ingredient list on a food package. It explains individual ingredients and highlights matches with preferences the user has set. The original label stays the reference for checking what is in the product.',
+          zh: '把镜头对准包装背面的配料表，拍一张照片。「放心吃吧」会逐项解释配料，并根据你提前设置的偏好，把需要留意的条目标出来。具体成分仍要对照包装上的原始标签核实。',
         },
       },
       {

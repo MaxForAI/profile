@@ -36,6 +36,7 @@ declare module 'virtual:posts' {
     minutes: number;
     citations: string[];
     headings: { id: string; title: string }[];
+    jump?: { id: string; title: string };
   }
   export type Post = PostMetadata & (
     | { html: string; load?: never }

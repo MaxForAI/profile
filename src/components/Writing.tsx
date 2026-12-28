@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SiWechat, SiX } from 'react-icons/si';
 import { useLocation } from 'react-router-dom';
 import Link from './SiteLink';
@@ -69,6 +69,7 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
         );
         const local = 'path' in item;
         const x = 'href' in item;
+        const jump = excerpts && local && item.jump;
         const summary = excerpts && (local ? snippets[item.path] ?? item.summary : item.summary);
         const content = (
           <>
@@ -104,7 +105,15 @@ export function ArticleList({ items, excerpts = false, snippets = {}, query = ''
           <li key={url}>
             {local ? <Link to={url} state={returnFilter}>{content}</Link>
               : <a href={url} target="_blank" rel="noopener noreferrer">{content}</a>}
-            {related}
+            {(related || jump) && (
+              <div className="entry-links">
+                {jump && <Link className="entry-jump" to={item.path + '#' + jump.id} state={returnFilter}>
+                  <ArrowDownRight size={15} aria-hidden="true" />
+                  <span lang="zh-CN"><Match text={jump.title} query={query} /></span>
+                </Link>}
+                {related}
+              </div>
+            )}
           </li>
         );
       })}
